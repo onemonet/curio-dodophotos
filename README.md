@@ -1,0 +1,77 @@
+# DodoPhotos for Curio 0.4.1
+
+在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
+
+## 安装与升级
+
+1. 解压安装包，选择含 `plugin.json` 的 `curio-dodophotos` 文件夹。
+2. 在 Curio 打开「设置 › 插件 › 添加插件」。已从同一路径安装的用户覆盖文件后点 Reload，再重开 DodoPhotos。
+3. 授权 `metadata.read`、`files.read`、`ui`、`network`。网络白名单包括高德地图与 Web 服务域名，以及用户手动选择的 Hugging Face 模型下载源和其文件 CDN。模型文件只在点击下载时请求。升级后可能需要重新批准网络权限。
+4. 先用测试库检查。首次扫描缺少 EXIF 的照片时，在「设置 › 字段」启用并扫描拍摄时间、相机和 GPS 字段。
+
+## 相册
+
+左侧栏默认显示图标，点顶部按钮可展开文字。上方可切换时间线、探索和地图，底部可进入人物或打开设置。用上下方向键移动焦点，按 Enter 或空格键切换视图。窄窗口下展开的侧栏会在选中视图后自动收起。
+
+主视图顶部和 Curio 插件设置页都可选择相册。默认全库，可选 Curio 文件夹或索引位置。文件夹包含子文件夹，位置包含该位置的文件。选择按资料库保存，搜索、时间线、探索、地图和人物共享范围。文件夹被删除后需重新选择。
+
+时间线分页、按年月跳转，支持方向键、回车和缩略图预览。探索显示那年今日、近期照片、地点和相机统计。探索与地图各读取最多 5000 条候选记录，超出时界面显示采样说明。人物每次加载 500 张，可继续加载后扫描。
+
+## 地图
+
+设置中可选择高德地图或离线底图。高德提供道路、卫星和无标注样式。地图上用照片作为标记，聚合显示张数，点聚合放大，点单张打开 Curio 查看器。支持拖动、滚轮、缩放按钮、显示全部、年份和相机筛选。可在设置中关闭照片标记，保留圆点及视野照片条。
+
+地图右侧会按当前视野展示缩略图和拍摄日期，点击标记可查看对应照片分组。最右侧年份栏可快速切换时间范围，点击侧栏照片会在 Curio 中打开。
+
+在设置中填写「高德 JS API Key」及对应的「JS 安全密钥」后，地图优先加载高德 JS API 2.0 矢量图。请在高德控制台选择 Web 端（JS API）申请 Key。Web 服务 Key 独立用于地点搜索和可选的地点名称解析。没有 JS API Key 时使用栅格瓦片，离线模式不请求底图。
+
+**Curio 1.5.0 默认 CSP 禁止外部脚本，填写有效 Key 也会回退到栅格地图。** 高德要求 JS API 从线上加载。若使用自行构建的 Curio，可在 v1.5.0 源码根目录审查并应用 `patches/curio-v1.5.0-amap-csp.patch`，然后按 Curio 的构建流程重新编译。补丁仅对 DodoPhotos 且明确声明高德域名的插件放行高德脚本，会让这些远程脚本在插件页面执行。请先评估信任范围。补丁不开放 `unsafe-eval`。其他宿主版本需自行核对 CSP。没有有效 JS Key 时无法验证线上鉴权与最终渲染。
+
+参考[高德 JS API 加载说明](https://developer.amap.com/api/javascript-api-v2/guide/abc/load)、[安全密钥说明](https://developer.amap.com/api/javascript-api-v2/guide/abc/jscode)和 [Curio 插件运行时说明](https://erehr.github.io/curio/plugins/pages/runtime/)。
+
+搜索只在提交关键词时请求。地点名称解析默认关闭，开启后会将照片 GPS 坐标发送给高德并缓存地点名。EXIF 坐标在本机转换为高德使用的坐标系。加载高德底图会向高德透露所查看的地图区域。照片文件和文件名不会发送给高德。JS 安全密钥保存在 Curio 插件设置中并用于高德客户端鉴权，高德建议生产环境通过可信代理保护密钥。
+
+## 人物
+
+1. 在插件设置启用「本机人脸识别」，或在「人物」页启用。默认的 YuNet + SFace 随插件提供；选择其他模型前须在插件设置中手动下载。
+2. 选择相册后点「开始扫描」。未下载所选模型时扫描会被阻止，并提示先下载。每批最多 500 张，可加载更多照片继续扫描。离开人物页会停止当前扫描，已保存的结果可继续使用。
+3. 点击人物头像查看照片并命名。可将误归组的照片移出该组，也可将当前分组合并到另一组。包含同一张照片的两个分组不能合并。命名与合并作用于当前已加载的照片。分组可能有误，请人工核对。
+4. 「清除索引」需要再次确认，删除当前已加载照片的人脸特征、分组和姓名。同一照片在其他相册中的索引也会删除，原图保留。
+
+默认使用随插件安装的 YuNet + SFace，通过本地 ONNX Runtime Web 的 WebAssembly 推理。也可在设置选择 Buffalo S、Buffalo M、Buffalo L 或 Antelope v2，并手动选择 Hugging Face 或 HF 镜像下载到本机 IndexedDB。下载逐文件验证预期大小和 SHA-256；模型下载不会随设置选择或扫描自动启动。InsightFace 预训练权重受非商业研究用途限制，不随插件分发；请在下载、使用或再分发前确认许可适用。
+
+检测置信度默认 0.70，最大余弦距离默认 0.50（越小匹配越严格），未命名分组默认至少包含 3 张照片。更改模型或检测置信度会建立独立索引；旧索引按内置模型读取，各模型的特征不会混合。特征和分组通过 Curio `plugin.itemState` 按素材保存在资料库，随库备份；关闭识别会保留索引。识别使用宿主 1024 像素预览，失败时尝试缩略图。低分辨率、遮挡和侧脸可能影响结果。每张最多保存 12 张脸，避免单张索引超过 Curio 的 64 KiB 保存上限。
+
+## EXIF 与限制
+
+插件使用 Curio 的 `taken_at`、`camera`、`gps_lat`、`gps_lon`、`gps_alt` 字段。兜底提取器读取文件头 1 MiB，支持 JPEG、PNG、WebP、TIFF 及 TIFF 系 RAW。无 EXIF 返回空值。HEIC 等由宿主 reader 处理。关闭兜底提取器后重扫可能清空其写入的字段，内置 reader 随后回填。
+
+字段未索引时，时间线和探索回退到文件日期，保留相册范围，搜索条件暂不生效，界面会提示。地图依赖 GPS 索引。位置聚合按经纬度两位小数分格，相邻照片可能分到不同地点。地图卫星与无标注样式沿用 v0.2 高德参数，具体显示受服务响应影响。
+
+## 构建与验证
+
+Node.js 24 推荐，最低 22.18。
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+构建产物在 `dist/curio-dodophotos/`，并同步入口和资源到工程根目录。模型位于 `face-runtime/`，构建时校验 SHA-256，从锁定的 npm 包复制 WASM 运行时。安装时需保留整个文件夹。
+
+可选浏览器测试需要 Python、Playwright 和本机 Chrome。运行 `python tests/browser.py`。如需实测模型，使用 `python tests/browser.py <截图目录> <人脸照片路径>`。测试使用本机照片作为模拟返回值，网络请求由测试拦截。
+
+## 来源与许可
+
+- 参考 DodoPhotos for Pixcall 的界面与五点人脸对齐代码，MIT，版权声明见 `THIRD-PARTY.txt`。
+- [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 使用 2023mar 模型，MIT。
+- [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) 使用 2021dec int8 模型，Apache-2.0。
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.31.1，MIT。Vue、OpenVue、Iconify 和 Tabler 的声明见 `THIRD-PARTY.txt` 与 `face-runtime/` 内许可文件。
+- Curio 类型声明来自 v1.5.0，许可见 `vendor/LICENSE`。宿主提供运行时。
+
+## 更新日志
+
+- **0.4.1** 增加高德 JS API 矢量地图接入、Key 设置和栅格回退，附 Curio 1.5.0 可选 CSP 补丁。
+- **0.4.0** 增加按库保存的相册范围、高德和离线设置、照片地图标记、地图筛选和缩放控件、本机人脸识别及人物管理。
+- **0.3.0** Vue 3、OpenVue、TypeScript 重写，保留时间线、探索、地图、设置和 EXIF 提取。

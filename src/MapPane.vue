@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { curio } from './curio.ts'
+import Button from 'openvue/button'
+import { PhotoMap, type Cluster } from './lib/map.ts'
+import type { MapStyle, Settings } from './lib/settings.ts'
+import { hasGps, photoDay, type GeoPhoto } from './lib/logic.ts'
+import { gpsHint, type photoList } from './photos.ts'
+import { vThumb } from './thumbnails.ts'
+import PhotoCell from './PhotoCell.vue'
+import Glyph from './Glyph.vue'
+import PlaceSearch from './features/places/PlaceSearch.vue'
+import Timeline from './Timeline.vue'
+import PlaceName from './features/places/PlaceName.vue'
+import DateRange from './features/map/DateRange.vue'
+import type { DateSpan } from './lib/timeRange.ts'
+import VectorMap from './features/map/VectorMap.vue'
+
+const props = defineProps<{
+  list: ReturnType<typeof photoList>, active: boolean, settings: Settings,
+  location?: { lat: number, lon: number }
+}>()
+const emit = defineEmits<{ locate: [location: { lat: number, lon: number }] }>()
+const pins = shallowRef<Cluster[]>([])
+const year = ref(''), camera = ref('')
+const photos = props.list.photos.filter(hasGps)
+const years = [...new Set(photos.map(p => photoDay(p)?.slice(0, 4)).filter((value): value is string => !!value))].sort().reverse()
+const cameras = [...new Set(photos.map(p => p.fields.camera).filter(Boolean))].sort()
+const focusPhotos = shallowRef<GeoPhoto[]>([])
+const selected = shallowRef<GeoPhoto>()
+const range = ref<DateSpan>()
+const dated = computed(() => photos.filter(p =>
+  (!year.value || photoDay(p)?.startsWith(year.value)) && (!camera.value || camera.value === p.fields.camera)))
+const filtered = computed(() => {
+  const span = range.value
+  if (!span) return dated.value
+  return dated.value.filter(p => {
+    const day = photoDay(p)
+    return day && day >= span.start && day <= span.end
+  })
+})
+const address = computed(() => {
+  const items = selected.value ? [selected.value] : focusPhotos.value
+  if (!items.length) return
+  return {
+    lat: items.reduce((sum,p) => sum + p.fields.gps_lat, 0) / items.length,
+    lon: items.reduce((sum,p) => sum + p.fields.gps_lon, 0) / items.length,
+  }
+})
+const style = ref<MapStyle | 'offline'>('road')
+const vectorError = ref('')
+const vector = computed(() => style.value !== 'offline' && !!props.settings.amapJsKey && !vectorError.value)
+const vectorMap = ref<InstanceType<typeof VectorMap>>()
+watch(() => [props.settings.amapJsKey, props.settings.amapSecurityCode], () => { vectorError.value = '' })
+watch(() => [props.settings.mapSource, props.settings.mapStyle], () => {
+  style.value = props.settings.mapSource === 'offline' ? 'offline' : props.settings.mapStyle
+}, { immediate: true })
+const canvas = ref<HTMLCanvasElement>()
+const strip = shallowRef<GeoPhoto[]>([])
+let map: PhotoMap | undefined
+let timer: number | undefined
+let lastLocation: typeof props.location
+
+function moved(points: GeoPhoto[]) {
+  clearTimeout(timer)
+  timer = window.setTimeout(() => { strip.value = points.slice(0, 60) }, 150)
+}
+function focusPhoto(photo: GeoPhoto) {
+  selected.value = photo
+  const { gps_lat, gps_lon } = photo.fields
+  if (vector.value) vectorMap.value?.focus(gps_lat, gps_lon)
+  else map?.focus(gps_lat, gps_lon)
+}
+function zoomGroup() {
+  if (!address.value) return
+  const {lat, lon} = address.value
+  if (vector.value) vectorMap.value?.focus(lat, lon, true)
+  else map?.focus(lat, lon, true)
+}
+function showPhotos(items: GeoPhoto[]) {
+  focusPhotos.value = items
+  selected.value = undefined
+  if (items.length === 1) focusPhoto(items[0])
+}
+function closePreview() {
+  focusPhotos.value = []
+  selected.value = undefined
+}
+function resetFilters() {
+  year.value = camera.value = ''
+  range.value = undefined
+}
+function update() {
+  if (!props.active) {
+    if (map) map.paused = true
+    clearTimeout(timer)
+    return
+  }
+  if (vector.value || !canvas.value) return
+  if (!map) {
+    map = new PhotoMap(canvas.value!, style.value, showPhotos, moved)
+    map.onPins = markers => { pins.value = markers }
+    map.setPoints(filtered.value)
+  }
+  map.paused = false
+  map.setStyle(style.value)
+  if (props.location && lastLocation !== props.location) {
+    lastLocation = props.location
+    map.centerOn(props.location.lat, props.location.lon, 13)
+  }
+  map.resize()
+}
+const resize = () => map?.resize()
+const show = curio.on('plugin.show', resize)
+const redraw = () => map?.draw()
+const observer = new ResizeObserver(resize)
+watch(canvas, element => {
+  observer.disconnect()
+  if (element) observer.observe(element)
+}, { flush: 'post' })
+watch(vector, async () => {
+  map?.destroy()
+  map = undefined
+  pins.value = []
+  lastLocation = undefined
+  await nextTick()
+  update()
+}, { flush: 'post' })
+function zoomBy(delta: number) {
+  if (vector.value) vectorMap.value?.zoomBy(delta)
+  else map?.zoomBy(delta)
+}
+function fitAll() {
+  if (vector.value) vectorMap.value?.fitAll()
+  else map?.fitAll()
+}
+onMounted(() => {
+  update()
+  if (canvas.value) observer.observe(canvas.value)
+  window.addEventListener('resize', resize)
+  window.addEventListener('curio-theme', redraw)
+})
+watch(() => props.location, () => { resetFilters(); closePreview() })
+watch(year, () => { range.value = undefined }, { flush: 'sync' })
+watch(filtered, points => {
+  const allowed = new Set(points.map(p => p.id))
+  if (focusPhotos.value.length) focusPhotos.value = focusPhotos.value.filter(p => allowed.has(p.id))
+  if (selected.value && !allowed.has(selected.value.id)) selected.value = undefined
+  map?.setPoints(points)
+})
+watch(() => [props.active, props.location, style.value], update, { flush: 'post' })
+onUnmounted(() => {
+  clearTimeout(timer)
+  observer.disconnect()
+  show.close()
+  map?.destroy()
+  window.removeEventListener('resize', resize)
+  window.removeEventListener('curio-theme', redraw)
+})
+</script>
+
+<template>
+  <div class="map-tools">
+    <select v-model="style" aria-label="当前底图">
+      <option value="road">高德 · 道路</option><option value="satellite">高德 · 卫星</option>
+      <option value="road-labels-off">高德 · 无标注</option><option value="offline">离线 · 无底图</option>
+    </select>
+    <select v-model="year" aria-label="拍摄年份">
+      <option value="">全部年份</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+    </select>
+    <select v-model="camera" aria-label="筛选相机">
+      <option value="">所有相机</option><option v-for="c in cameras" :key="c" :value="c">{{ c }}</option>
+    </select>
+    <Button v-if="year || camera || range" label="清除筛选" variant="text" size="small" @click="resetFilters" />
+  </div>
+  <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
+  <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
+    {{ vectorError }} 已回退到栅格地图。
+    <button type="button" @click="vectorError = ''">重试矢量图</button>
+  </div>
+  <div class="map-stage">
+    <div class="map-canvas-pane">
+      <div class="map-area">
+        <VectorMap v-if="vector" ref="vectorMap"
+          :key="settings.amapJsKey + '|' + settings.amapSecurityCode"
+          :api-key="settings.amapJsKey" :security="settings.amapSecurityCode"
+          :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
+          :active="active" :location="location" :selected-id="selected?.id" @fail="vectorError = $event"
+          @move="moved" @pick="showPhotos" />
+        <canvas v-else ref="canvas" aria-label="照片地图，可拖动平移、滚轮缩放"></canvas>
+        <div v-if="settings.photoPins && !vector" class="map-pins">
+          <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
+            :class="{selected: selected && pin.points.some(p => p.id === selected?.id)}"
+            :style="{ left: pin.x + 'px', top: pin.y + 'px' }"
+            :title="pin.points.length > 1 ? pin.points.length + ' 张 · 查看照片' : pin.points[0].name"
+            :aria-label="pin.points.length > 1 ? '查看地点的 ' + pin.points.length + ' 张照片' : pin.points[0].name"
+            @click="map?.pick(pin)" @wheel.prevent="map?.zoomBy($event.deltaY < 0 ? 1 : -1, pin.x, pin.y)">
+            <img v-thumb :data-id="pin.points[0].id" alt="" />
+            <b v-if="pin.points.length > 1">{{ pin.points.length }}</b>
+          </button>
+        </div>
+        <div class="map-note">
+          <template v-if="year || camera || range">筛选后 {{ filtered.length }} 张</template>
+          <template v-else-if="list.photos.length">{{ list.photos.length }} 张带坐标的照片 · 点击标记查看照片</template>
+          <template v-else>{{ gpsHint }}</template>
+          <span v-if="list.total > list.offset">（共 {{ list.total }} 张，仅显示前 {{ list.offset }} 张）</span>
+        </div>
+        <div class="map-zoom">
+          <Button size="small" aria-label="放大地图" @click="zoomBy(1)"><Glyph name="zoom-in" /></Button>
+          <Button size="small" aria-label="缩小地图" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>
+        </div>
+        <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />显示全部</Button>
+        <DateRange v-model="range" :photos="dated" :count="filtered.length" />
+      </div>
+      <div v-show="active && strip.length && !focusPhotos.length" class="filmstrip" aria-label="当前视野内的照片">
+        <PhotoCell v-for="p in strip.slice(0, 40)" :key="p.id" :photo="p" />
+      </div>
+    </div>
+    <aside v-if="focusPhotos.length" class="map-detail" aria-label="地图照片预览" @keydown.esc.stop.prevent="closePreview">
+      <header>
+        <Glyph name="photo" />
+        <div>
+          <strong>{{ focusPhotos.length }} 个项目</strong>
+          <small v-if="settings.placeNamesEnabled && settings.amapWebServiceKey && address">
+            <PlaceName :api-key="settings.amapWebServiceKey" :lat="address.lat" :lon="address.lon" />
+          </small>
+        </div>
+        <button v-if="focusPhotos.length > 1" type="button" aria-label="放大此组" title="放大此组" @click="zoomGroup"><Glyph name="focus-2" /></button>
+        <button type="button" aria-label="关闭预览" title="关闭预览" @click="closePreview"><Glyph name="x" /></button>
+      </header>
+      <Timeline :group="focusPhotos" :active="active" :selected-id="selected?.id" @locate="focusPhoto" />
+    </aside>
+  </div>
+</template>

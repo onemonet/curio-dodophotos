@@ -1,0 +1,9 @@
+node_modules/
+assets/
+/index.html
+/settings.html
+/extract.html
+*.zip
+dist/
+
+gui-test-screenshots/

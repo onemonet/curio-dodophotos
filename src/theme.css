@@ -1,0 +1,55 @@
+/* Unlayered Curio tokens override the OpenVue preset in both modes. */
+:root {
+  --radius: calc(8px * var(--r, 1));
+  --p-primary-color: var(--accent);
+  --p-primary-hover-color: var(--accent-hover);
+  --p-primary-active-color: var(--accent);
+  --p-primary-contrast-color: var(--accent-text);
+  --p-content-background: var(--panel);
+  --p-content-border-color: var(--border);
+  --p-content-color: var(--text);
+  --p-text-color: var(--text);
+  --p-text-muted-color: var(--text-muted);
+  --p-focus-ring-color: var(--accent);
+  --p-form-field-border-radius: var(--radius);
+  --p-form-field-color: var(--text);
+  --p-form-field-background: var(--input);
+  --p-form-field-border-color: var(--input-border);
+  --p-form-field-hover-border-color: var(--border-strong);
+  --p-button-border-radius: var(--radius);
+  --p-button-text-primary-color: var(--accent);
+  --p-button-text-primary-hover-background: var(--accent-subtle);
+  --p-button-outlined-primary-border-color: var(--accent-border);
+  --p-button-outlined-primary-hover-background: var(--accent-subtle);
+  --p-toggleswitch-background: var(--switch-track);
+  --p-toggleswitch-hover-background: var(--switch-track-hover);
+  --p-toggleswitch-handle-background: var(--panel);
+  --p-toggleswitch-handle-checked-background: var(--accent-text);
+  --p-togglebutton-background: var(--surface-2);
+  --p-togglebutton-checked-background: var(--surface-2);
+  --p-togglebutton-content-checked-background: var(--panel);
+  --p-togglebutton-border-radius: var(--radius);
+  --p-togglebutton-content-border-radius: calc(6px * var(--r, 1));
+  --p-togglebutton-border-color: var(--border-subtle);
+  --p-togglebutton-checked-border-color: var(--border-subtle);
+  --p-togglebutton-color: var(--text-muted);
+  --p-togglebutton-hover-color: var(--text);
+  --p-togglebutton-checked-color: var(--accent);
+  --p-message-error-color: var(--danger);
+  --p-message-error-background: var(--danger-subtle);
+  --p-message-error-border-color: var(--danger-border);
+  --p-skeleton-background: var(--surface-2);
+  --p-skeleton-animation-background: var(--surface-3);
+  --p-skeleton-border-radius: var(--radius);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--font-size, 14px)/1.5 var(--ui-font, sans-serif); }
+button, input { font-family: inherit; }
+button:not(.p-button, .p-tab, .p-togglebutton) { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(svg) { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

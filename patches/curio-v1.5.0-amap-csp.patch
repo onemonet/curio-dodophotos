@@ -1,0 +1,26 @@
+--- a/src/core/plugins/pages.rs
++++ b/src/core/plugins/pages.rs
+@@ -101,6 +101,14 @@
+ /// `fetch` may read `data:` and `blob:` addresses, which hold only what the page already has: a 3D model's embedded textures and buffers are read so.
+ pub fn page_csp(own: &str, kit: &str, network: Option<&[String]>, app_origin: &str) -> String {
+     let base = format!("{own} {kit}");
++    // Opt in only for DodoPhotos when its manifest explicitly lists these AMap hosts.
++    let scripts = if own.ends_with("/net.onemo.dodophotos/")
++        && network.is_some_and(|hosts| ["webapi.amap.com", "*.amap.com", "*.autonavi.com"]
++            .iter().all(|host| hosts.iter().any(|h| h.as_str() == *host))) {
++        " https://webapi.amap.com https://*.amap.com https://*.autonavi.com"
++    } else {
++        ""
++    };
+     let (web, net) = match network {
+         None => (String::new(), String::new()),
+         Some([]) => (" https:".to_string(), " https: wss:".to_string()),
+@@ -110,7 +118,7 @@
+         }
+     };
+     format!(
+-        "default-src 'none'; script-src {base} 'wasm-unsafe-eval'; style-src {base} 'unsafe-inline' blob:; img-src {base} data: blob:{web}; font-src {base} data: blob:; media-src {own} blob: data:{web}; connect-src {base} data: blob:{net}; worker-src {own} {kit} blob:; frame-src blob:; form-action 'none'; base-uri 'none'; frame-ancestors {app_origin}"
++        "default-src 'none'; script-src {base}{scripts} 'wasm-unsafe-eval'; style-src {base} 'unsafe-inline' blob:; img-src {base} data: blob:{web}; font-src {base} data: blob:; media-src {own} blob: data:{web}; connect-src {base} data: blob:{net}; worker-src {own} {kit} blob:; frame-src blob:; form-action 'none'; base-uri 'none'; frame-ancestors {app_origin}"
+     )
+ }
+ 

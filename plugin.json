@@ -1,0 +1,133 @@
+{
+  "api": 1,
+  "author": "onemo",
+  "description": "按相册浏览时间线、探索、照片地图与本机识别的人物分组。",
+  "extractors": [
+    {
+      "exts": [
+        "jpg",
+        "jpeg",
+        "jfif",
+        "tif",
+        "tiff",
+        "png",
+        "webp",
+        "dng",
+        "nef",
+        "cr2",
+        "arw"
+      ],
+      "fields": [
+        "taken_at",
+        "camera",
+        "gps_lat",
+        "gps_lon",
+        "gps_alt"
+      ],
+      "id": "exif-photo",
+      "page": "extract.html",
+      "version": 1
+    }
+  ],
+  "fields": [
+    {
+      "description": "EXIF DateTimeOriginal（与 Curio 内置 Camera EXIF reader 共享同一字段）",
+      "indexed": true,
+      "key": "taken_at",
+      "label": "拍摄时间",
+      "sort_order": 10,
+      "type": "datetime"
+    },
+    {
+      "description": "EXIF Make + Model（与 Curio 内置 Camera EXIF reader 共享同一字段）",
+      "indexed": true,
+      "key": "camera",
+      "label": "相机",
+      "sort_order": 11,
+      "type": "text"
+    },
+    {
+      "description": "EXIF GPS 纬度，WGS-84 十进制度，南纬为负（与 Curio 内置 reader 共享）",
+      "filter_group": "GPS 坐标",
+      "indexed": true,
+      "key": "gps_lat",
+      "label": "纬度",
+      "sort_order": 12,
+      "type": "float",
+      "validation": {
+        "max": 90,
+        "min": -90
+      }
+    },
+    {
+      "description": "EXIF GPS 经度，WGS-84 十进制度，西经为负（与 Curio 内置 reader 共享）",
+      "filter_group": "GPS 坐标",
+      "indexed": true,
+      "key": "gps_lon",
+      "label": "经度",
+      "sort_order": 13,
+      "type": "float",
+      "validation": {
+        "max": 180,
+        "min": -180
+      }
+    },
+    {
+      "description": "EXIF GPS 海拔（米），海平面以下为负（与 Curio 内置 reader 共享）",
+      "filter_kind": "range",
+      "indexed": true,
+      "key": "gps_alt",
+      "label": "海拔",
+      "sort_order": 14,
+      "type": "float"
+    }
+  ],
+  "filters": [
+    {
+      "id": "geotagged",
+      "label": "有 GPS 坐标的照片",
+      "query": "kind = image AND gps_lat IS NOT EMPTY"
+    }
+  ],
+  "icon": "photo",
+  "id": "net.onemo.dodophotos",
+  "name": "DodoPhotos",
+  "network": [
+    "*.is.autonavi.com",
+    "webapi.amap.com",
+    "*.amap.com",
+    "*.autonavi.com",
+    "restapi.amap.com",
+    "cdn-lfs-us-1.hf.co",
+    "cdn-lfs.hf.co",
+    "cas-bridge.xethub.hf.co",
+    "huggingface.co",
+    "hf-mirror.com",
+    "cdn-lfs.huggingface.co",
+    "*.xethub.hf.co"
+  ],
+  "permissions": [
+    "metadata.read",
+    "files.read",
+    "ui",
+    "network"
+  ],
+  "sorts": [
+    {
+      "field": "taken_at",
+      "label": "拍摄时间"
+    }
+  ],
+  "version": "0.4.1",
+  "views": [
+    {
+      "icon": "photo",
+      "id": "photos",
+      "order": "拍摄时间",
+      "page": "index.html",
+      "search": "搜索照片名或相机",
+      "title": "DodoPhotos"
+    }
+  ],
+  "settings": "settings.html"
+}

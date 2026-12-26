@@ -1,0 +1,47 @@
+import { FACE_MODEL_DOWNLOAD_SOURCE_IDS, FACE_MODEL_IDS, type FaceModelDownloadSource, type FaceModelId } from '../features/faces/modelCatalog.ts'
+
+export type TabName = 'timeline' | 'explore' | 'map' | 'people'
+export type MapStyle = 'road' | 'satellite' | 'road-labels-off'
+export type { FaceModelDownloadSource, FaceModelId }
+export type Settings = {
+  defaultTab: TabName, pageSize: number, mapStyle: MapStyle, extractorEnabled: boolean,
+  mapSource: 'amap' | 'offline', photoPins: boolean, faceEnabled: boolean,
+  amapWebServiceKey: string, placeNamesEnabled: boolean,
+  amapJsKey: string, amapSecurityCode: string,
+  faceModel: FaceModelId, faceModelSource: FaceModelDownloadSource,
+  faceMinDetection: number, faceMaxDistance: number, faceMinCount: number
+}
+function settingText(value: unknown) { return typeof value === 'string' ? value.trim() : '' }
+function settingNumber(value: unknown, fallback: number, min: number, max: number, integer = false) {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  if (!Number.isFinite(parsed)) return fallback
+  const bounded = Math.max(min, Math.min(max, parsed))
+  return integer ? Math.floor(bounded) : Math.round(bounded * 100) / 100
+}
+
+export function normalizeSettings(raw?: Record<string, unknown> | null): Settings {
+  const {
+    defaultTab, pageSize, mapStyle, extractorEnabled, mapSource, photoPins, faceEnabled,
+    amapWebServiceKey, placeNamesEnabled, amapJsKey, amapSecurityCode,
+    faceModel, faceModelSource, faceMinDetection, faceMaxDistance, faceMinCount,
+  } = raw ?? {}
+  return {
+    defaultTab: defaultTab === 'explore' || defaultTab === 'map' || defaultTab === 'people' ? defaultTab : 'timeline',
+    pageSize: Math.max(100, Math.min(1000, Math.round(Number(pageSize) || 500))),
+    mapStyle: mapStyle === 'satellite' || mapStyle === 'road-labels-off' ? mapStyle : 'road',
+    extractorEnabled: extractorEnabled !== false,
+    mapSource: mapSource === 'offline' ? 'offline' : 'amap',
+    photoPins: photoPins !== false,
+    faceEnabled: faceEnabled === true,
+    amapWebServiceKey: settingText(amapWebServiceKey),
+    amapJsKey: settingText(amapJsKey),
+    amapSecurityCode: settingText(amapSecurityCode),
+    placeNamesEnabled: placeNamesEnabled === true,
+    faceModel: FACE_MODEL_IDS.includes(faceModel as FaceModelId) ? faceModel as FaceModelId : 'builtin',
+    faceModelSource: FACE_MODEL_DOWNLOAD_SOURCE_IDS.includes(faceModelSource as FaceModelDownloadSource)
+      ? faceModelSource as FaceModelDownloadSource : 'huggingface',
+    faceMinDetection: settingNumber(faceMinDetection, 0.7, 0, 1),
+    faceMaxDistance: settingNumber(faceMaxDistance, 0.5, 0, 2),
+    faceMinCount: settingNumber(faceMinCount, 3, 3, Number.MAX_SAFE_INTEGER, true),
+  }
+}

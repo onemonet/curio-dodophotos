@@ -1,0 +1,11 @@
+:root {
+  --bg: #f7f8fa; --panel: #fff; --text: #1f2328; --text-muted: #626b75; --text-faint: #7f8893;
+  --surface: #fff; --surface-2: #edf0f3; --surface-3: #dde1e5; --accent: #1667bc; --accent-hover: #064f9f; --accent-text: #fff;
+  --border: #d7dbe1; --border-subtle: #e3e6ea; --accent-border: #b9d4f8; --accent-subtle: #e8f2ff; --hover: #eef2f9;
+  --input: #fff; --input-border: #b9c4ce; --switch-track: #8a99ac; --danger: #a30a00;
+  --font-size: 14px; --ui-font: "Microsoft YaHei",sans-serif; font-size: 14px; --r: 1; --round: 999px;
+}
+:root.app-dark {
+  --bg: #14181d; --panel: #1d222a; --surface: #272f39; --surface-2: #303743; --text: #eff1f4;
+  --text-muted: #a9b6c6; --border-subtle: #373f49; --accent: #83b5ff; --input: #242833; --r: 0;
+}
