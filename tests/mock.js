@@ -17,6 +17,7 @@ const item = id => ({ id, name: '照片 ' + id, imported: 1735689600000 })
 const photo = id => ({ ...item(id), fields: {
   taken_at: (id < 14 ? year + '-' + md : '2022-05-12') + ' 12:34:56',
   camera: +id % 2 ? 'Fujifilm' : 'Nikon',
+  lens: +id % 2 ? 'AF 56/1.4 XF' : 'EF-S18-135mm f/3.5-5.6 IS STM',
   gps_lat: id < 4 ? 31.23 : 30.25, gps_lon: id < 4 ? 121.47 : 120.17
 } })
 window.emit = (event, data = {}) => listeners.get('plugin.' + event)?.forEach(cb => cb({data}))

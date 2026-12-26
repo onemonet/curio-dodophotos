@@ -20,13 +20,14 @@
       "fields": [
         "taken_at",
         "camera",
+        "lens",
         "gps_lat",
         "gps_lon",
         "gps_alt"
       ],
       "id": "exif-photo",
       "page": "extract.html",
-      "version": 1
+      "version": 2
     }
   ],
   "fields": [
@@ -47,12 +48,20 @@
       "type": "text"
     },
     {
+      "description": "EXIF LensModel（与 Curio 内置 Camera EXIF reader 共享同一字段）",
+      "indexed": true,
+      "key": "lens",
+      "label": "镜头",
+      "sort_order": 12,
+      "type": "text"
+    },
+    {
       "description": "EXIF GPS 纬度，WGS-84 十进制度，南纬为负（与 Curio 内置 reader 共享）",
       "filter_group": "GPS 坐标",
       "indexed": true,
       "key": "gps_lat",
       "label": "纬度",
-      "sort_order": 12,
+      "sort_order": 13,
       "type": "float",
       "validation": {
         "max": 90,
@@ -65,7 +74,7 @@
       "indexed": true,
       "key": "gps_lon",
       "label": "经度",
-      "sort_order": 13,
+      "sort_order": 14,
       "type": "float",
       "validation": {
         "max": 180,
@@ -78,7 +87,7 @@
       "indexed": true,
       "key": "gps_alt",
       "label": "海拔",
-      "sort_order": 14,
+      "sort_order": 15,
       "type": "float"
     }
   ],
@@ -112,13 +121,14 @@
     "ui",
     "network"
   ],
+  "settings": "settings.html",
   "sorts": [
     {
       "field": "taken_at",
       "label": "拍摄时间"
     }
   ],
-  "version": "0.4.2",
+  "version": "0.4.3",
   "views": [
     {
       "icon": "photo",
@@ -128,6 +138,5 @@
       "search": "搜索照片名或相机",
       "title": "DodoPhotos"
     }
-  ],
-  "settings": "settings.html"
+  ]
 }

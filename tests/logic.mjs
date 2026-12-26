@@ -55,7 +55,7 @@ test('上海投影偏移及境外恒等', () => {
   for (const pair of [[51.5,-0.12],[35.6,139.7],[-20,113],[60,111]]) assert.deepEqual(wgs84ToGcj02(...pair),pair)
 })
 
-// Little-endian TIFF, IFD0 at 8, Exif at 80, GPS at 104.
+// Little-endian TIFF, IFD0 at 8, Exif at 80, GPS at 112.
 function tiff() {
   const a = new ArrayBuffer(384), v = new DataView(a)
   const u16 = (at,n) => v.setUint16(at,n,true)
@@ -70,15 +70,15 @@ function tiff() {
     }
   }
   text(0,'II'); u16(2,42); u32(4,8)
-  ifd(8,[[271,2,6,190],[272,2,9,200],[306,2,20,214],[34665,4,1,80],[34853,4,1,104]])
-  ifd(80,[[36867,2,20,240]])
-  ifd(104,[[1,2,2,83],[2,5,3,268],[3,2,2,87],[4,5,3,292],[5,1,1,1],[6,5,1,316]])
+  ifd(8,[[271,2,6,190],[272,2,9,200],[306,2,20,214],[34665,4,1,80],[34853,4,1,112]])
+  ifd(80,[[36867,2,20,240],[42036,2,13,340]])
+  ifd(112,[[1,2,2,83],[2,5,3,268],[3,2,2,87],[4,5,3,292],[5,1,1,1],[6,5,1,316]])
   text(190,'Canon'); text(200,'Canon R5')
-  text(214,'2015:11:01 02:03:04'); text(240,'2020:02:29 11:22:33')
+  text(214,'2015:11:01 02:03:04'); text(240,'2020:02:29 11:22:33'); text(340,'AF 56/1.4 XF')
   ;[31,13,49,121,28,24,1234].forEach((n,i) => {u32(268+i*8,n); u32(272+i*8, i === 6 ? 100 : 1)})
   return a
 }
-const expected = { camera:'Canon R5', taken_at:'2020-02-29 11:22:33', gps_lat:-31.230278, gps_lon:-121.473333, gps_alt:-12.3 }
+const expected = { camera:'Canon R5', lens:'AF 56/1.4 XF', taken_at:'2020-02-29 11:22:33', gps_lat:-31.230278, gps_lon:-121.473333, gps_alt:-12.3 }
 test('TIFF、RAW、JPEG APP1、PNG eXIf 与 WebP EXIF 解析一致', () => {
   for (const ext of ['tif','dng','nef','cr2','arw']) assert.deepEqual(parseExifHead(tiff(),ext),expected)
   for (const [ext, header] of [
@@ -97,10 +97,10 @@ test('空文件、无 EXIF、零坐标、越界、JSON 厂商名及日期回退'
   v.setUint32(268,91,true)
   v.setUint8(200,123)
   v.setUint8(240,0)
-  assert.deepEqual(parseExifHead(buf,'tif'),{camera:'Canon',taken_at:'2015-11-01 02:03:04'})
+  assert.deepEqual(parseExifHead(buf,'tif'),{camera:'Canon',lens:'AF 56/1.4 XF',taken_at:'2015-11-01 02:03:04'})
   new Uint8Array(buf,268,48).fill(0)
   new Uint8Array(buf,214,4).fill(48)
-  assert.deepEqual(parseExifHead(buf,'tif'),{camera:'Canon'})
+  assert.deepEqual(parseExifHead(buf,'tif'),{camera:'Canon',lens:'AF 56/1.4 XF'})
 })
 
 import { albumOptions } from '../src/lib/albums.ts'

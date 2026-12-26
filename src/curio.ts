@@ -2,7 +2,7 @@
 import type { Settings } from './lib/settings.ts'
 
 export type Fields = {
-  taken_at?: string, camera?: string, gps_lat?: number, gps_lon?: number, gps_alt?: number
+  taken_at?: string, camera?: string, lens?: string, gps_lat?: number, gps_lon?: number, gps_alt?: number
 }
 export type Photo = Curio.ItemWithFields & { fields: Fields }
 export type Facets = Curio.FieldFacets

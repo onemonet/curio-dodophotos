@@ -22,11 +22,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ locate: [location: { lat: number, lon: number }] }>()
 const pins = shallowRef<Cluster[]>([])
-const yearSel = ref<string[]>([]), cameraSel = ref<string[]>([])
+const yearSel = ref<string[]>([]), cameraSel = ref<string[]>([]), lensSel = ref<string[]>([])
+const lensQuery = ref('')
 const openChip = ref('')
 const timeSignal = ref(0)
-function toggle(kind: 'year' | 'camera', value: string) {
-  const list = kind === 'year' ? yearSel : cameraSel
+function toggle(kind: 'year' | 'camera' | 'lens', value: string) {
+  const list = kind === 'year' ? yearSel : kind === 'camera' ? cameraSel : lensSel
   list.value = list.value.includes(value) ? list.value.filter(v => v !== value) : [...list.value, value]
 }
 const counted = (values: (string | undefined)[]) => {
@@ -37,12 +38,18 @@ const counted = (values: (string | undefined)[]) => {
 const photos = props.list.photos.filter(hasGps)
 const years = counted(photos.map(p => photoDay(p)?.slice(0, 4))).sort((a, b) => b.value.localeCompare(a.value))
 const cameras = counted(photos.map(p => p.fields.camera))
+const lenses = counted(photos.map(p => p.fields.lens))
+const shownLenses = computed(() => {
+  const q = lensQuery.value.trim().toLowerCase()
+  return q ? lenses.filter(l => l.value.toLowerCase().includes(q)) : lenses
+})
 const focusPhotos = shallowRef<GeoPhoto[]>([])
 const selected = shallowRef<GeoPhoto>()
 const range = ref<DateSpan>()
 const dated = computed(() => photos.filter(p =>
   (!yearSel.value.length || yearSel.value.includes(photoDay(p)?.slice(0, 4) ?? '')) &&
-  (!cameraSel.value.length || cameraSel.value.includes(p.fields.camera ?? ''))))
+  (!cameraSel.value.length || cameraSel.value.includes(p.fields.camera ?? '')) &&
+  (!lensSel.value.length || lensSel.value.includes(p.fields.lens ?? ''))))
 const filtered = computed(() => {
   const span = range.value
   if (!span) return dated.value
@@ -99,11 +106,12 @@ function closePreview() {
   selected.value = undefined
 }
 function resetFilters() {
-  yearSel.value = cameraSel.value = []
+  yearSel.value = cameraSel.value = lensSel.value = []
+  lensQuery.value = ''
   range.value = undefined
   openChip.value = ''
 }
-const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.length || range.value))
+const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.length || lensSel.value.length || range.value))
 function update() {
   if (!props.active) {
     if (map) map.paused = true
@@ -203,6 +211,21 @@ onUnmounted(() => {
             <input type="checkbox" :checked="cameraSel.includes(c.value)" @change="toggle('camera', c.value)">
             {{ c.value }}<small>{{ c.count }}</small>
           </label>
+        </span>
+      </span>
+      <span class="chip-wrap">
+        <button type="button" class="chip" :class="{active: lensSel.length}" aria-haspopup="true"
+          :aria-expanded="openChip === 'lens'" aria-label="筛选镜头"
+          @click="openChip = openChip === 'lens' ? '' : 'lens'">
+          <Glyph name="aperture" />镜头<template v-if="lensSel.length"> · {{ lensSel.length }}</template>
+        </button>
+        <span v-if="openChip === 'lens'" class="chip-pop" role="group" aria-label="筛选镜头选项">
+          <input v-model="lensQuery" class="chip-search" type="search" placeholder="搜索选项" aria-label="搜索镜头">
+          <label v-for="l in shownLenses" :key="l.value">
+            <input type="checkbox" :checked="lensSel.includes(l.value)" @change="toggle('lens', l.value)">
+            {{ l.value }}<small>{{ l.count }}</small>
+          </label>
+          <span v-if="!shownLenses.length" class="chip-empty">{{ lenses.length ? '没有匹配的镜头' : '暂无镜头信息，请在设置 › 字段启用 lens 索引并重扫' }}</span>
         </span>
       </span>
       <button type="button" class="chip" :class="{active: range}" @click="timeSignal++">

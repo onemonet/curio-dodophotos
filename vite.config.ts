@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 
 const { icons } = JSON.parse(readFileSync('node_modules/@iconify-json/tabler/icons.json', 'utf8'))
 const names = [
-  'photo', 'compass', 'map', 'refresh', 'calendar-event', 'history', 'map-pin', 'camera', 'focus-2', 'photo-off',
+  'photo', 'compass', 'map', 'refresh', 'calendar-event', 'history', 'map-pin', 'camera', 'aperture', 'focus-2', 'photo-off',
   'users', 'folder', 'zoom-in', 'zoom-out', 'adjustments-horizontal', 'user-scan', 'library-photo',
   'layout-sidebar-left-expand', 'layout-sidebar-left-collapse', 'settings', 'x', 'clock', 'calendar',
 ]

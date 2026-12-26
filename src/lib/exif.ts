@@ -1,7 +1,7 @@
 // Minimal EXIF reader for the DodoPhotos extractor page.
 //
 // Curio already ships a built-in Camera EXIF reader that fills the same
-// field keys (taken_at / camera / gps_lat / gps_lon / gps_alt); field
+// field keys (taken_at / camera / lens / gps_lat / gps_lon / gps_alt); field
 // declarations with an existing key + type are shared, and the first
 // reader in precedence order wins. This parser is a fallback that keeps
 // the plugin self-contained: it reads only the file head (Range request)
@@ -13,6 +13,7 @@
 //   taken_at  "YYYY-MM-DD HH:MM:SS" (EXIF DateTimeOriginal, falling back
 //             to IFD0 DateTime)
 //   camera    "Make Model" without duplicating the maker prefix
+//   lens      EXIF LensModel, verbatim (matching the host reader)
 //   gps_lat / gps_lon  signed decimal degrees, rounded to 6 dp
 //   gps_alt   metres, rounded to 1 dp
 // Missing or invalid values are omitted, never guessed.
@@ -123,6 +124,8 @@ function parseTiff(view: DataView, base: number) {
   if (camera) out.camera = camera;
 
   const exifIfd = tiff.ifd(tiff.pointer(ifd0.get(0x8769)));
+  const lens = clean(tiff.ascii(exifIfd.get(0xa434)));
+  if (lens) out.lens = lens;
   const taken = tiff.ascii(exifIfd.get(0x9003)) || tiff.ascii(ifd0.get(0x0132));
   const m = taken.match(/^(\d{4}):(\d{2}):(\d{2})[ ](\d{2}):(\d{2}):(\d{2})/);
   if (m && m[1] !== '0000') out.taken_at = `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`;
