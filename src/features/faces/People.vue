@@ -247,7 +247,7 @@ onUnmounted(() => { disposed = true; controller?.abort() })
       <div class="people-grid">
         <button v-for="group in results" :key="group.id" type="button" class="person" :disabled="busy"
           @click="selected = group.id; name = group.name; status = ''">
-          <span class="portrait"><img v-thumb :data-id="group.photos[0].id" :style="portrait(group)" alt="" /></span>
+          <span class="portrait"><img v-thumb :data-id="group.photos[0].id" :style="portrait(group)" alt="" draggable="false" /></span>
           <strong>{{ group.name || t('people.unnamed') }}</strong><small>{{ t('people.photoCount', { count: group.photos.length }) }}</small>
         </button>
       </div>

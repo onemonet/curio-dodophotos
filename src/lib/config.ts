@@ -22,7 +22,6 @@ export const LIMITS = {
   facePreviewSize: 1024,
   itemStateMaxBytes: 65536, // host plugin.itemState cap (64 KiB)
   maxFacesPerPhoto: 12,
-  filmstripMax: 60,
   searchDebounceMs: 300,
   settingsSaveDebounceMs: 250,
 } as const

@@ -1,4 +1,4 @@
-# DodoPhotos for Curio 0.5.0
+# DodoPhotos for Curio 0.5.1
 
 在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
 

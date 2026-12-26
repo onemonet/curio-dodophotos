@@ -76,3 +76,6 @@ input[type=password], input[type=number] {
 .ui-error { color: var(--danger); overflow-wrap: anywhere; }
 .ui-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 progress { accent-color: var(--accent); }
+
+/* Photos are drag targets for map pan / scroll, never native image drags. */
+img { -webkit-user-drag: none; }

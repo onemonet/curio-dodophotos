@@ -81,7 +81,7 @@ window.Curio = { connect: () => ({
     async previewUrl({size,id}) {
       if (config.faces && size === 1024 && id !== '2') return {url:'test-portrait.jpg'}
       calls.previews++
-      if (size !== 256 || config.noThumb) throw denied
+      if ((size !== 256 && size !== 2048) || config.noThumb) throw denied
       return {url:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect fill="teal" width="160" height="160"/></svg>'}
     }
   },

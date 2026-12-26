@@ -208,14 +208,16 @@ export class PhotoMap {
       }
     }
 
-    // Cluster markers on a 48 px grid.
+    // Cluster markers on a 48 px grid anchored to world (projected)
+    // coordinates, not the screen: panning then only moves markers,
+    // it never regroups them or changes their counts.
     const cells = new Map<string, Cluster>();
     for (const p of this.points) {
       const [px, py] = project(p.dLat, p.dLon, this.zoom);
       const sx = px - originX;
       const sy = py - originY;
       if (sx < -60 || sy < -60 || sx > width + 60 || sy > height + 60) continue;
-      const key = `${Math.floor(sx / 48)},${Math.floor(sy / 48)}`;
+      const key = `${Math.floor(px / 48)},${Math.floor(py / 48)}`;
       const cell = cells.get(key) || { x: 0, y: 0, points: [] as Point[] };
       cell.x += sx; cell.y += sy; cell.points.push(p);
       cells.set(key, cell);

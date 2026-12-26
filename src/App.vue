@@ -21,6 +21,7 @@ import { t } from './lib/useT.ts'
 import type { MessageKey } from './locales/zh-CN.ts'
 import EmptyState from './ui/EmptyState.vue'
 import IconButton from './ui/IconButton.vue'
+import Lightbox from './ui/Lightbox.vue'
 
 const tabs = [
   { key: 'timeline', labelKey: 'tab.timeline', icon: 'photo' },
@@ -270,6 +271,7 @@ onUnmounted(() => {
       </section>
     </div>
   </div>
+  <Lightbox />
   <dialog ref="dialog" class="settings-dialog" aria-labelledby="settings-title" @cancel.prevent="closeSettings">
     <header>
       <h2 id="settings-title">{{ t('common.settings') }}</h2>

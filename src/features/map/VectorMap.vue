@@ -65,7 +65,13 @@ function draw() {
       const x = pixel.getX(), y = pixel.getY()
       if (x < -40 || y < -40 || x > width + 40 || y > height + 40) continue
       if (x >= 0 && y >= 0 && x <= width && y <= height && visible.length < 60) visible.push(photo)
-      const key = Math.floor(x / 48) + ',' + Math.floor(y / 48)
+      // Grid anchored to world pixels (Mercator at current zoom), so
+      // panning does not regroup markers or change counts.
+      const scale = 256 * 2 ** map.getZoom()
+      const sin = Math.sin(Math.max(-85.0511, Math.min(85.0511, position[1])) * Math.PI / 180)
+      const wx = ((position[0] + 180) / 360) * scale
+      const wy = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale
+      const key = Math.floor(wx / 48) + ',' + Math.floor(wy / 48)
       const cell = cells.get(key) ?? { x: 0, y: 0, lon: 0, lat: 0, photos: [] }
       cell.x += x; cell.y += y; cell.lon += position[0]; cell.lat += position[1]
       cell.photos.push(photo)
@@ -84,6 +90,7 @@ function draw() {
       if (props.photoPins) {
         const img = document.createElement('img')
         img.alt = ''
+        img.draggable = false
         img.dataset.id = cell.photos[0].id
         button.append(img)
         observers.push(observeThumb(img))

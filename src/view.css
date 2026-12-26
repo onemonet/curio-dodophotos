@@ -91,9 +91,6 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .map-note { left: 12px; max-width: calc(100% - 136px); pointer-events: none; }
 .map-area .fit { right: 12px; }
 .map-area .fit:hover { background: var(--surface-2); }
-.filmstrip { display: flex; gap: 6px; overflow-x: auto; padding: 9px 12px; background: var(--panel);
-  border-top: 1px solid var(--border-subtle); }
-.filmstrip .photo { flex: none; width: 72px; }
 @media (max-width: 640px) {
   .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 4; }
   .sidebar-shade { display: block; position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / 25%); }
@@ -108,7 +105,7 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .scope-chip.warn { border-color: var(--border); background: var(--surface-2); color: var(--danger); }
 .map-tools { flex-wrap: wrap; padding: 6px var(--pad); border-bottom: 1px solid var(--border-subtle); background: var(--panel); }
 .map-search { flex: 1 1 200px; min-width: 160px; max-width: 340px; position: relative; }
-.map-search .place-search__results, .map-search .place-search__message { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 7; margin: 0; padding: 6px; border-radius: calc(12px * var(--r,1)); }
+.map-search .place-search__results, .map-search .place-search__message { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 7; margin: 0; padding: 6px; border-radius: calc(12px * var(--r,1)); background: var(--panel); border: 1px solid var(--border-subtle); box-shadow: var(--shadow, 0 8px 24px rgb(0 0 0 / 25%)); }
 .map-tools select.map-style { flex: none; max-width: 150px; font-size: .92rem; border-radius: var(--round); }
 .map-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .vector-map { position: absolute; inset: 0; }

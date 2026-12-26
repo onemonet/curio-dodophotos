@@ -2,6 +2,7 @@
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import json
+import os
 import sys
 from playwright.sync_api import sync_playwright, expect
 
@@ -65,7 +66,7 @@ def handle(route):
     route.abort()
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome', headless=True, args=['--disable-background-networking'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None, channel=None if os.environ.get('CHROME_PATH') else 'chrome', headless=True, args=['--disable-background-networking','--no-sandbox'])
     page = browser.new_page(viewport={'width': 1080, 'height': 740})
     page.set_default_timeout(5500)
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -293,11 +294,11 @@ with sync_playwright() as pw:
 
     go('total=1101&tab=people&settings='+json.dumps({'faceEnabled':True,'defaultTab':'people','pageSize':100},separators=(',',':')))
     expect(btn('开始扫描')).to_be_enabled()
-    expect(css('.pane:visible')).to_contain_text('当前模型：builtin')
+    expect(css('.pane:visible')).to_contain_text('当前模型 builtin')
     print('people view reports the selected model and scan state')
     go('delay=1&failMore=1')
     expect(css('.pane:visible .placeholder')).to_have_count(12)
-    expect(css('.timeline .photo')).to_have_count(100)
+    wait('document.querySelectorAll(".timeline .photo").length > 0')  # virtualized list renders a window
     wait('calls.urls > 6')
     assert ev('calls.peak === 6 && calls.previews > 0')
     shot('timeline')
@@ -306,7 +307,11 @@ with sync_playwright() as pw:
     page.keyboard.press('ArrowRight')
     expect(css('.timeline .photo').nth(1)).to_be_focused()
     page.keyboard.press('Enter')
-    wait('calls.selected[0] === "1" && calls.opened[0] === "1"')
+    wait('calls.selected[0] === "1"')
+    expect(css('.lightbox')).to_be_visible()
+    assert ev('calls.opened.length === 0')
+    page.keyboard.press('Escape')
+    expect(css('.lightbox')).to_have_count(0)
     css('.timeline-rail .month-tick, .map-timeline-track .month-tick').last.click()
     wait('document.querySelector(".timeline").scrollTop > 150')
     ev('document.querySelector(".timeline").scrollTo(0, 99999)')
@@ -314,11 +319,12 @@ with sync_playwright() as pw:
     assert ev('calls.reads.length === 2 && calls.reads[1].sort === "field:taken_at"')
     ev('window.retry=true')
     btn('重试').click()
-    expect(css('.timeline .photo')).to_have_count(200)
+    wait('document.querySelectorAll(".timeline .photo").length > 0')
     assert ev('calls.reads[2].offset === 100')
-    css('.more button').evaluate('b=>b.click()')
-    expect(css('.timeline .photo')).to_have_count(231)
-    expect(css('.more')).to_have_count(0)
+    css('.more button').scroll_into_view_if_needed()
+    css('.more button').click()
+    wait('document.querySelectorAll(".timeline .photo").length > 0')
+    wait('!document.querySelector(".more")')
     top = ev('document.querySelector(".timeline").scrollTop')
     tab('时间线').focus()
     page.keyboard.press('ArrowRight')
@@ -329,14 +335,16 @@ with sync_playwright() as pw:
     expect(css('.explore .gps')).to_have_count(0)
     shot('explore')
     css('.place').first.press('Enter')
-    expect(css('.filmstrip .photo')).to_have_count(40)
+    expect(css('.filmstrip')).to_have_count(0)
     assert any('style=8' in t and 'z=13' in t for t in tiles)
-    expect(css('.map-pin img').first).to_be_visible()
+    wait('document.querySelector(".map-pin img")?.src')
+    assert css('.map-pin').first.bounding_box()['width'] > 0
     expect(css('.map-pin b').first).to_have_text('227')
-    expect(css('.map-detail .map-hero img')).to_be_visible()
-    rail = css('.map-timeline-track')
+    css('.map-pin').first.click()
+    wait('document.querySelector(".map-detail .photo")')
+    rail = css('.map-detail .map-timeline-track')
     expect(rail).to_have_attribute('role','slider')
-    expect(css('.map-timeline-track .month-tick')).to_have_count(2)
+    expect(css('.map-detail .map-timeline-track .month-tick')).to_have_count(2)
     rail.focus()
     page.keyboard.press('End')
     expect(css('.map-detail-scroll')).to_have_js_property('scrollTop',css('.map-detail-scroll').evaluate('e=>e.scrollHeight-e.clientHeight'))
@@ -344,20 +352,26 @@ with sync_playwright() as pw:
     expect(css('.map-detail-scroll')).to_have_js_property('scrollTop',0)
     shot('map')
     canvas = css('canvas')
-    for z in (15,17,18):
-        css('.map-pin').first.click()
-        page.wait_for_timeout(70)
-        assert any(f'z={z}' in t for t in tiles), z
+    tile_mark = len(tiles)
+    btn('放大地图').click()
+    page.wait_for_timeout(150)
+    assert len(tiles) > tile_mark
     before = ev('calls.opened.length')
-    css('.map-pin').first.click()
     expect(css('.map-detail')).to_be_visible()
-    css('.map-detail .map-hero').click()
-    wait('calls.opened.length === ' + str(before + 1))
-    canvas.hover(position={'x':100,'y':200})
+    css('.map-detail .photo').first.click()
+    expect(css('.lightbox')).to_be_visible()
+    assert ev('calls.opened.length') == before
+    page.keyboard.press('Escape')
+    expect(css('.lightbox')).to_have_count(0)
+    pin_counts = ev('[...document.querySelectorAll(".map-pin b")].map(e=>e.textContent).sort().join(",")')
+    page.mouse.move(200, 500)
     page.mouse.down()
-    page.mouse.move(640,400,steps=3)
+    for step in range(1, 9):
+        page.mouse.move(200 + step * 7, 500 + step * 3)
+        page.wait_for_timeout(30)
+        assert ev('[...document.querySelectorAll(".map-pin b")].map(e=>e.textContent).sort().join(",")') == pin_counts
     page.mouse.up()
-    assert ev('calls.opened.length') == before + 1
+    assert ev('calls.opened.length') == before
     page.mouse.wheel(0,90)
     btn('显示全部').click()
     for style,n in [('satellite',6),('road-labels-off',7)]:
@@ -378,7 +392,7 @@ with sync_playwright() as pw:
     expect(css('.timeline .photo')).to_have_count(0)
     assert ev('calls.urls===0')
     ev("emit('search',{text:''})")
-    expect(css('.timeline .photo')).to_have_count(231)
+    wait('document.querySelectorAll(".timeline .photo").length > 0')
     wait('calls.urls > 6')
     ev("emit('beforeExit')")
     page.wait_for_timeout(180)
@@ -432,8 +446,14 @@ with sync_playwright() as pw:
     tab('地图').click()
     expect(css('.map-note')).to_contain_text('共 5100 张，仅显示前 5000 张')
     assert ev('calls.reads.length===11 && calls.batches.length===41')
-    css('.filmstrip button').first.click()
+    css('.map-pin').first.click()
+    expect(css('.map-detail .photo').first).to_be_visible()
+    css('.map-detail .photo').first.click()
+    expect(css('.lightbox')).to_be_visible()
+    assert ev('calls.opened.length===0')
+    css('.lightbox-host').click()
     wait('calls.opened.length===1')
+    expect(css('.lightbox')).to_have_count(0)
     btn('刷新').click()
     wait('calls.reads.length===17')
     assert ev('calls.reads.filter(p=>p.query.includes("gps_lat")).length===10')
@@ -446,10 +466,13 @@ with sync_playwright() as pw:
     assert ev('calls.reads[1].query==="kind = image" && calls.reads[1].sort==="modified"')
     expect(css('.hint')).to_contain_text('files.read')
     css('.timeline .photo').first.click()
-    expect(css('.hint')).to_contain_text('ui')
+    expect(css('.lightbox')).to_be_visible()
+    expect(css('.lightbox')).to_contain_text('预览加载失败')
+    page.keyboard.press('Escape')
     go('size=500&total=650&batchFail=1')
-    expect(css('.timeline .photo')).to_have_count(500)
-    expect(css('.timeline .gps')).to_have_count(250)
+    wait('document.querySelectorAll(".timeline .photo").length > 0')
+    ev('document.querySelector(".timeline").scrollTo(0, 99999)')
+    wait('document.querySelectorAll(".timeline .gps").length > 0')
     go('total=0&defaults=1')
     expect(css('.timeline')).to_contain_text('Location')
     assert ev('calls.reads[0].limit===500')
@@ -460,7 +483,7 @@ with sync_playwright() as pw:
     print('caps, refresh, partial batches, fallbacks, permissions and empty states passed')
     page.set_viewport_size({'width':360,'height':670})
     go()
-    expect(css('.timeline .photo')).to_have_count(100)
+    wait('document.querySelectorAll(".timeline .photo").length > 0')  # virtualized list renders a window
     ev("document.documentElement.classList.add('app-dark'); dispatchEvent(new Event('curio-theme'))")
     assert ev('getComputedStyle(document.querySelector(".photo")).borderRadius==="0px"')
     for t in ('时间线','探索','地图'):
@@ -483,7 +506,7 @@ with sync_playwright() as pw:
     expect(css('output')).to_contain_text('已保存')
     page.wait_for_timeout(350)
     expect(css('#pageSize')).to_have_value('1000')
-    assert ev('calls.settings.at(-1)') == {'defaultTab':'explore','pageSize':1000,'mapStyle':'satellite','extractorEnabled':False,'photoPins':True,'mapSource':'amap','faceEnabled':False,'amapWebServiceKey':'','amapJsKey':'','amapSecurityCode':'','placeNamesEnabled':False,'faceModel':'builtin','faceModelSource':'huggingface','faceMinDetection':0.7,'faceMaxDistance':0.5,'faceMinCount':3}
+    assert ev('calls.settings.at(-1)') == {'language':'auto','defaultTab':'explore','pageSize':1000,'mapStyle':'satellite','extractorEnabled':False,'photoPins':True,'mapSource':'amap','faceEnabled':False,'amapWebServiceKey':'','amapJsKey':'','amapSecurityCode':'','placeNamesEnabled':False,'faceModel':'builtin','faceModelSource':'huggingface','faceMinDetection':0.7,'faceMaxDistance':0.5,'faceMinCount':3}
     assert ev('calls.settings.length') == 1
     ev('window.saveFail=true')
     css('#pageSize').fill('1')

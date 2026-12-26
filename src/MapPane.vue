@@ -7,7 +7,6 @@ import type { MapStyle, Settings } from './lib/settings.ts'
 import { hasGps, photoDay, type GeoPhoto } from './lib/logic.ts'
 import { gpsHint, type photoList } from './photos.ts'
 import { vThumb } from './thumbnails.ts'
-import PhotoCell from './PhotoCell.vue'
 import Glyph from './Glyph.vue'
 import PlaceSearch from './features/places/PlaceSearch.vue'
 import Timeline from './Timeline.vue'
@@ -15,7 +14,6 @@ import PlaceName from './features/places/PlaceName.vue'
 import DateRange from './features/map/DateRange.vue'
 import type { DateSpan } from './lib/timeRange.ts'
 import VectorMap from './features/map/VectorMap.vue'
-import { LIMITS } from './lib/config.ts'
 import { t } from './lib/useT.ts'
 import FilterChip from './ui/FilterChip.vue'
 import IconButton from './ui/IconButton.vue'
@@ -79,15 +77,9 @@ watch(() => [props.settings.mapSource, props.settings.mapStyle], () => {
   style.value = props.settings.mapSource === 'offline' ? 'offline' : props.settings.mapStyle
 }, { immediate: true })
 const canvas = ref<HTMLCanvasElement>()
-const strip = shallowRef<GeoPhoto[]>([])
 let map: PhotoMap | undefined
-let timer: number | undefined
 let lastLocation: typeof props.location
 
-function moved(points: GeoPhoto[]) {
-  clearTimeout(timer)
-  timer = window.setTimeout(() => { strip.value = points.slice(0, LIMITS.filmstripMax) }, 150)
-}
 function focusPhoto(photo: GeoPhoto) {
   selected.value = photo
   const { gps_lat, gps_lon } = photo.fields
@@ -119,12 +111,11 @@ const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.leng
 function update() {
   if (!props.active) {
     if (map) map.paused = true
-    clearTimeout(timer)
     return
   }
   if (vector.value || !canvas.value) return
   if (!map) {
-    map = new PhotoMap(canvas.value!, style.value, showPhotos, moved)
+    map = new PhotoMap(canvas.value!, style.value, showPhotos, () => {})
     map.onPins = markers => { pins.value = markers }
     map.setPoints(filtered.value)
   }
@@ -175,7 +166,6 @@ watch(filtered, points => {
 })
 watch(() => [props.active, props.location, style.value], update, { flush: 'post' })
 onUnmounted(() => {
-  clearTimeout(timer)
   observer.disconnect()
   show.close()
   map?.destroy()
@@ -225,7 +215,7 @@ onUnmounted(() => {
           :api-key="settings.amapJsKey" :security="settings.amapSecurityCode"
           :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
           :active="active" :location="location" :selected-id="selected?.id" @fail="vectorError = $event"
-          @move="moved" @pick="showPhotos" />
+          @pick="showPhotos" />
         <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
         <div v-if="settings.photoPins && !vector" class="map-pins">
           <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
@@ -234,7 +224,7 @@ onUnmounted(() => {
             :title="pin.points.length > 1 ? t('map.pinTitle', { count: pin.points.length }) : pin.points[0].name"
             :aria-label="pin.points.length > 1 ? t('map.pinAria', { count: pin.points.length }) : pin.points[0].name"
             @click="map?.pick(pin)" @wheel.prevent="map?.zoomBy($event.deltaY < 0 ? 1 : -1, pin.x, pin.y)">
-            <img v-thumb :data-id="pin.points[0].id" alt="" />
+            <img v-thumb :data-id="pin.points[0].id" alt="" draggable="false" />
             <b v-if="pin.points.length > 1">{{ pin.points.length }}</b>
           </button>
         </div>
@@ -250,9 +240,6 @@ onUnmounted(() => {
         </div>
         <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />{{ t('map.fitAll') }}</Button>
         <DateRange v-model="range" :photos="dated" :count="filtered.length" :open-signal="timeSignal" />
-      </div>
-      <div v-show="active && strip.length && !focusPhotos.length" class="filmstrip" :aria-label="t('map.filmstrip')">
-        <PhotoCell v-for="p in strip.slice(0, 40)" :key="p.id" :photo="p" />
       </div>
     </div>
     <aside v-if="focusPhotos.length" class="map-detail" :aria-label="t('map.previewAria')" @keydown.esc.stop.prevent="closePreview">

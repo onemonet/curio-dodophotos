@@ -67,12 +67,11 @@ onUnmounted(() => {
     <form class="place-search__form" role="search" @submit.prevent="submit">
       <label class="place-search__label" for="place-search-input">{{ t('place.search') }}</label>
       <input id="place-search-input" class="ui-input" v-model="keyword" type="search" autocomplete="off" maxlength="120"
-        :placeholder="t('place.placeholder')" :aria-label="t('place.search')" :disabled="!apiKey.trim()"
+        :placeholder="t(apiKey.trim() ? 'place.placeholder' : 'place.noKey')" :aria-label="t('place.search')" :disabled="!apiKey.trim()"
         @keydown.stop>
       <Button type="submit" size="small" :label="t(loading ? 'place.searching' : 'place.submit')" :disabled="loading || !keyword.trim() || !apiKey.trim()" />
     </form>
-    <p v-if="!apiKey.trim()" class="place-search__message ui-note" role="status">{{ t('place.noKey') }}</p>
-    <div v-else-if="loading" class="place-search__message ui-note" role="status" aria-live="polite">{{ t('place.searching') }}</div>
+    <div v-if="loading" class="place-search__message ui-note" role="status" aria-live="polite">{{ t('place.searching') }}</div>
     <p v-else-if="failed" class="place-search__message ui-error" role="alert">{{ t('place.failed') }}</p>
     <p v-else-if="hasSearched && !results.length" class="place-search__message ui-note" role="status">{{ t('place.empty') }}</p>
     <ul v-else-if="results.length" class="place-search__results" :aria-label="t('place.results', { query: submitted })">

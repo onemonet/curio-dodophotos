@@ -61,7 +61,7 @@ if (props.photos.length) void cameras()
       <div v-else class="places">
         <button v-for="place in places.slice(0, 24)" :key="place.key" type="button" class="place"
           :title="t('explore.viewOnMap')" @click="$emit('locate', place)">
-          <img v-thumb :data-id="place.cover.id" alt="" loading="lazy">
+          <img v-thumb :data-id="place.cover.id" alt="" loading="lazy" draggable="false">
           <span><PlaceName v-if="settings.placeNamesEnabled && settings.amapWebServiceKey" :api-key="settings.amapWebServiceKey"
               :lat="place.lat" :lon="place.lon" />
             <template v-else>{{ formatCoord(place.lat, place.lon) }}</template><small>{{ t('common.photos', { count: place.count }) }}</small></span>

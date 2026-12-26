@@ -5,9 +5,18 @@ import { t } from './lib/i18n.ts'
 
 export const notice = ref('')
 
+// Photo preview stays inside the plugin (see ui/Lightbox.vue):
+// viewer.open would switch the window to All items and lose this page.
+export const lightboxId = ref('')
+
 export async function openPhoto(id: string) {
   notice.value = ''
+  lightboxId.value = id
   try { await curio.selection.set({ ids: [id] }) } catch { /* selection is optional */ }
+}
+
+export async function openInHostViewer(id: string) {
+  lightboxId.value = ''
   try { await curio.viewer.open({ id }) } catch (e) { notice.value = t('thumb.openFailed', { error: message(e, 'ui') }) }
 }
 
