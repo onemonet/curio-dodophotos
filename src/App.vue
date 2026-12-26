@@ -8,9 +8,8 @@ import { normalizeSettings, type TabName } from './lib/settings.ts'
 import { photoList, loadPhotos, indexHint } from './photos.ts'
 import { notice, pauseThumbs, resetThumbs } from './thumbnails.ts'
 import Glyph from './Glyph.vue'
-import AlbumPicker from './AlbumPicker.vue'
 import Settings from './Settings.vue'
-import type { Album } from './lib/albums.ts'
+import { albumOptions, type Album } from './lib/albums.ts'
 import People from './features/faces/People.vue'
 import Timeline from './Timeline.vue'
 import Explore from './Explore.vue'
@@ -78,15 +77,40 @@ const current = computed(() => pages.value[tab.value])
 const ready = ref(false)
 const album = shallowRef<Album>()
 function setAlbum(value?: Album) {
+  if (album.value?.key === value?.key && album.value?.query === value?.query && albumLoaded) return
+  albumLoaded = true
   album.value = value
   if (ready.value) refresh()
 }
+let albumLoaded = false
+let albumRevision = 0
+async function loadAlbum() {
+  const id = ++albumRevision
+  try {
+    const [state, folders, roots] = await Promise.all([
+      curio.plugin.state.get({ key: 'album.v1' }),
+      curio.folder.list().catch(() => []),
+      curio.location.list().catch(() => []),
+    ])
+    if (id !== albumRevision || disposed) return
+    const key = state.value == null ? '' : String(state.value)
+    setAlbum(albumOptions(folders, roots).find(a => a.key === key))
+  } catch {
+    if (id === albumRevision && !disposed) setAlbum(undefined)
+  }
+}
+let albumChannel: BroadcastChannel | undefined
+try {
+  albumChannel = new BroadcastChannel('net.onemo.dodophotos.album')
+  albumChannel.onmessage = () => { void loadAlbum() }
+} catch { /* opaque origins reload on show */ }
+void loadAlbum()
 let disposed = false
 let timer: number | undefined
 
 const status = computed(() => {
   const { total, photos, loading, ready, offset, error, fallback } = current.value
-  if (!album.value) return '请选择相册文件夹'
+  if (!album.value) return albumLoaded ? '相册不可用，请在设置中重新选择' : '加载中…'
   if (tab.value === 'people' && !settings.value.faceEnabled) return '本机识别已关闭'
   if (loading || !ready && !error) return offset && tab.value !== 'timeline' ? `已读取 ${offset} / ${total} 张` : '加载中…'
   if (error) return '加载失败'
@@ -139,7 +163,7 @@ const subscriptions = [
     }, 300)
   }),
   curio.on('plugin.settingsChanged', ({ data }) => { settings.value = normalizeSettings(data) }),
-  curio.on('plugin.show', () => { visible.value = true; pauseThumbs(false) }),
+  curio.on('plugin.show', () => { visible.value = true; pauseThumbs(false); void loadAlbum() }),
   curio.on('plugin.hide', () => { visible.value = false; pauseThumbs(true) }),
 ]
 
@@ -160,6 +184,7 @@ onUnmounted(() => {
   disposed = true
   clearTimeout(timer)
   subscriptions.forEach(s => s.close())
+  albumChannel?.close()
   resetThumbs()
 })
 </script>
@@ -193,10 +218,12 @@ onUnmounted(() => {
     </nav>
     <div class="workspace" @focusin="closeOverlay">
       <header class="top">
-        <div class="scope-row">
-          <Glyph name="folder" /><span>相册</span><AlbumPicker @change="setAlbum" />
-          <span v-if="album?.key" class="scope-note">含子文件夹</span>
-        </div>
+        <button v-if="album?.key" type="button" class="scope-chip" :title="'当前相册范围：' + album.label + '（含子文件夹），点击在设置中更改'"
+          aria-label="当前相册范围，点击在设置中更改" @click="openSettings">
+          <Glyph name="folder" /><span>{{ album.label }}</span>
+        </button>
+        <button v-else-if="albumLoaded && !album" type="button" class="scope-chip warn" title="原相册不可用，点击在设置中重新选择"
+          @click="openSettings"><Glyph name="folder" /><span>相册不可用</span></button>
         <span class="status" role="status">{{ status }}</span>
         <Button class="reload" size="small" variant="text" :disabled="!ready" aria-label="刷新" title="刷新" @click="refresh">
           <Glyph name="refresh" /><span>刷新</span>
@@ -212,7 +239,8 @@ onUnmounted(() => {
       <div v-if="notice || current.warning" class="hint" role="status">{{ notice || current.warning }}</div>
       <section v-for="t in tabs" v-show="tab === t.key" :id="'pane-' + t.key" :key="t.key" class="pane"
         role="tabpanel" :aria-labelledby="'tab-' + t.key" tabindex="0">
-        <div v-if="!album" class="empty">请在上方选择可用的相册文件夹。</div>
+        <div v-if="!album" class="empty">原相册不可用，请在设置中重新选择相册范围。
+          <Button label="打开设置" size="small" @click="openSettings" /></div>
         <div v-else-if="t.key === 'people' && !settings.faceEnabled" class="empty">
           <Glyph name="user-scan" /><h2>按人物浏览照片</h2>
           在本机识别并分组，启用后需要手动扫描。特征和姓名保存在当前资料库，随库备份。关闭识别会保留数据。

@@ -106,7 +106,7 @@ onUnmounted(() => clearTimeout(timer))
 
 <template>
   <section class="prefs">
-    <div v-if="!initial"><span>相册文件夹 <small>本库 · 包含子文件夹</small></span><AlbumPicker /></div>
+    <div><span>相册范围 <small>含子文件夹 · 各视图共享</small></span><AlbumPicker /></div>
     <div><span id="defaultTab">打开时默认视图</span>
       <SelectButton v-model="form.defaultTab" :options="tabs" aria-labelledby="defaultTab"
         option-label="label" option-value="value" :allow-empty="false" :disabled="!ready" />

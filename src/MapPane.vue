@@ -182,7 +182,8 @@ onUnmounted(() => {
 
 <template>
   <div class="map-tools">
-    <select v-model="style" aria-label="当前底图">
+    <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
+    <select v-model="style" class="map-style" aria-label="当前底图" title="当前底图（默认在设置中选择）">
       <option value="road">高德 · 道路</option><option value="satellite">高德 · 卫星</option>
       <option value="road-labels-off">高德 · 无标注</option><option value="offline">离线 · 无底图</option>
     </select>
@@ -234,7 +235,6 @@ onUnmounted(() => {
       <Button v-if="filtering" label="清除筛选" variant="text" size="small" @click="resetFilters" />
     </div>
   </div>
-  <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
   <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
     {{ vectorError }} 已回退到栅格地图。
     <button type="button" @click="vectorError = ''">重试矢量图</button>

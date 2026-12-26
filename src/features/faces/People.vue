@@ -205,10 +205,13 @@ onUnmounted(() => { disposed = true; controller?.abort() })
         </Button>
         <Button v-if="stored" label="清除索引" size="small" variant="text" :disabled="busy" @click="confirmClear = true" />
         <Button v-if="!ready && error" label="重试" @click="read" />
+        <input v-if="groups.length" type="search" v-model="filter" class="people-search" aria-label="搜索人物" placeholder="搜索人物姓名" />
       </div>
-      <p>当前模型：{{ settings.faceModel }}；检测阈值 {{ normalized.faceMinDetection.toFixed(2) }}；最大识别距离 {{ normalized.faceMaxDistance.toFixed(2) }}；最少识别次数 {{ normalized.faceMinCount }}。</p>
       <p v-if="modelStatus" role="status">{{ modelStatus }}</p>
-      <p v-else>只扫描当前相册和搜索结果中的照片，离开人物页可暂停。分组按余弦距离归并，同一合照不会把两张脸归入同组。</p>
+      <details class="people-note">
+        <summary>扫描说明 · 当前模型 {{ settings.faceModel }}</summary>
+        <p>检测阈值 {{ normalized.faceMinDetection.toFixed(2) }}；最大识别距离 {{ normalized.faceMaxDistance.toFixed(2) }}；最少识别次数 {{ normalized.faceMinCount }}。模型与阈值在设置中调整。只扫描当前相册和搜索结果中的照片，离开人物页可暂停。分组按余弦距离归并，同一合照不会把两张脸归入同组。</p>
+      </details>
       <progress v-if="busy && controller" :max="photos.length" :value="scanned"></progress>
       <div v-if="confirmClear" class="people-actions confirm" role="alert">
         将删除当前已加载的 {{ stored }} 张照片的特征、分组和姓名。同一照片在其他相册中的索引也会删除，原图不变。
@@ -238,7 +241,6 @@ onUnmounted(() => { disposed = true; controller?.abort() })
       </div>
     </div>
     <template v-else-if="groups.length">
-      <input type="search" v-model="filter" aria-label="搜索人物" placeholder="搜索人物姓名" />
       <div class="people-grid">
         <button v-for="group in results" :key="group.id" type="button" class="person" :disabled="busy"
           @click="selected = group.id; name = group.name; status = ''">
@@ -258,7 +260,12 @@ onUnmounted(() => { disposed = true; controller?.abort() })
 </template>
 
 <style>
-.people { padding-top: 18px; }
+.people { padding-top: 14px; }
+.people-search { margin-left: auto; width: min(220px, 60vw); padding: 6px 10px; color: var(--text);
+  background: var(--input); border: 1px solid var(--input-border); border-radius: var(--round); font: inherit; }
+.people-note { margin: 0 0 10px; color: var(--text-muted); font-size: .92rem; }
+.people-note summary { cursor: pointer; width: fit-content; }
+.people-note p { margin: 6px 0 0; }
 .people-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
 .people-actions h2 { margin: 0 auto 0 0; }
 .people p { color: var(--text-muted); line-height: 1.65; }
@@ -266,7 +273,7 @@ onUnmounted(() => { disposed = true; controller?.abort() })
 .people progress { width: 100%; accent-color: var(--accent); }
 .people input { max-width: 100%; }
 .people .confirm { background: var(--surface-2); border-radius: var(--radius); padding: 12px; }
-.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px,1fr)); margin-top: 16px; gap: 12px; }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px,1fr)); margin-top: 6px; gap: 12px; }
 .person { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 10px; border: 0; color: var(--text); background: transparent; border-radius: var(--radius); }
 .person:hover { background: var(--hover); }
 .person strong { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
