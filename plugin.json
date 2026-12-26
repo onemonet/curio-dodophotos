@@ -128,7 +128,7 @@
       "label": "拍摄时间"
     }
   ],
-  "version": "0.5.1",
+  "version": "0.5.2",
   "views": [
     {
       "icon": "photo",
@@ -137,6 +137,17 @@
       "page": "index.html",
       "search": "搜索照片名或相机",
       "title": "DodoPhotos"
+    }
+  ],
+  "windows": [
+    {
+      "height": 1000,
+      "icon": "photo",
+      "id": "photos-window",
+      "multiple": false,
+      "page": "index.html",
+      "title": "DodoPhotos",
+      "width": 1600
     }
   ]
 }

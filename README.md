@@ -1,4 +1,4 @@
-# DodoPhotos for Curio 0.5.1
+# DodoPhotos for Curio 0.5.2
 
 在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
 
@@ -16,6 +16,12 @@ The UI is available in Chinese and English. By default it follows Curio's displa
 2. 在 Curio 打开「设置 › 插件 › 添加插件」。已从同一路径安装的用户覆盖文件后点 Reload，再重开 DodoPhotos。
 3. 授权 `metadata.read`、`files.read`、`ui`、`network`。网络白名单包括高德地图与 Web 服务域名，以及用户手动选择的 Hugging Face 模型下载源和其文件 CDN。模型文件只在点击下载时请求。升级后可能需要重新批准网络权限。
 4. 先用测试库检查。首次扫描缺少 EXIF 的照片时，在「设置 › 字段」启用并扫描拍摄时间、相机和 GPS 字段。
+
+## 打开方式 / Opening
+
+两种入口：左侧栏导航打开的是主区视图，Curio 的左右侧栏仍在（按 **Tab** 可同时隐藏/恢复两侧栏）；工具栏 **Plugins 菜单 › DodoPhotos** 打开独立窗口（1600×1000），没有宿主侧栏，照片区域最大。也可在「Edit layout」把窗口启动按钮放到工具栏。
+
+Two entries: the sidebar navigation opens the main-area view with Curio's sidebars present (press **Tab** to hide/restore both); **Plugins menu › DodoPhotos** opens a standalone 1600×1000 window with no host sidebars. The window launcher can also be placed on the toolbar via Edit layout.
 
 ## 相册
 
@@ -79,6 +85,8 @@ npm test
 - Curio 类型声明来自 v1.5.0，许可见 `vendor/LICENSE`。宿主提供运行时。
 
 ## 更新日志
+
+- **0.5.2** 新增独立窗口入口（Plugins 菜单 › DodoPhotos，1600×1000）：宿主没有插件隐藏左右侧栏的 API，主区视图两侧栏仍在（可按 Tab 隐藏），独立窗口天然无侧栏。原侧栏导航视图保留。
 
 - **0.5.0** 模块化与国际化：常量/字段/权限集中到 `src/lib/config.ts`（发布脚本断言与 plugin.json 同步），文案全部抽离到 `src/locales/` 中英词条（完整性单测），语言默认跟随 Curio 并可在设置中覆盖，颜色只走宿主主题变量；UI 控件统一：共享 FilterChip/EmptyState/IconButton 与主题层控件样式，地图筛选、空状态、搜索与输入框不再各写一套。
 
