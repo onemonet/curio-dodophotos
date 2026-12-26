@@ -4,7 +4,7 @@ import type { GeoPhoto } from '../../lib/logic.ts'
 import { clamp, dateOf, dayNumber, histogram, timeIndex, zoomDays, type DateSpan, type WindowDays } from '../../lib/timeRange.ts'
 import Glyph from '../../Glyph.vue'
 
-const props = defineProps<{photos: GeoPhoto[], count: number}>()
+const props = defineProps<{photos: GeoPhoto[], count: number, openSignal?: number}>()
 const range = defineModel<DateSpan>()
 const full = computed(() => timeIndex(props.photos))
 const zoom = ref<WindowDays>()
@@ -26,6 +26,10 @@ const selection = computed(() => {
   return {from: clamp((start-min)/width), to: clamp((end-min)/width)}
 })
 const pinned = ref(false), hover = ref(false)
+let hideTimer: number | undefined
+function show() { clearTimeout(hideTimer); hover.value = true }
+function hide() { hideTimer = window.setTimeout(() => { hover.value = false }, 140) }
+watch(() => props.openSignal, signal => { if (signal) pinned.value = true })
 const expanded = computed(() => pinned.value || hover.value || !!draft.value)
 let gesture: {id: number, start: string} | undefined
 function cancel() { gesture = undefined; draft.value = undefined }
@@ -43,7 +47,7 @@ function ratio(e: PointerEvent | WheelEvent) {
 }
 function dayAt(e: PointerEvent) {
   const {min,max} = view.value!
-  return dateOf(Math.round(min + (max-min)*ratio(e)))
+  return dateOf(Math.round(min + (max-min)*clamp((ratio(e)*720-14)/692)))
 }
 function begin(e: PointerEvent) {
   if (gesture || e.button !== 0) return
@@ -64,39 +68,46 @@ function end(e: PointerEvent) {
 }
 function wheel(e: WheelEvent) {
   if (!view.value || !full.value || gesture || !e.deltaY) return
-  zoom.value = zoomDays(full.value, view.value, ratio(e), e.deltaY < 0 ? .8 : 1.25)
+  zoom.value = zoomDays(full.value, view.value, clamp((ratio(e) * 720 - 14) / 692), e.deltaY < 0 ? .8 : 1.25)
 }
 function close() { pinned.value = hover.value = false; cancel() }
 </script>
 
 <template>
   <div v-if="full && chart && (full.days.length > 1 || range)" class="date-zone"
-    @mouseenter="hover = true" @mouseleave="hover = false" @keydown.esc.stop.prevent="close">
+    @mouseenter="show" @mouseleave="hide" @keydown.esc.stop.prevent="close">
     <button class="date-handle" type="button" aria-label="地图时间线" :title="range ? '已按日期筛选' : '展开地图时间线'"
       :class="{filtered:range}" :aria-expanded="expanded" @click="pinned = !pinned" @focusin="hover = true">
       <span v-if="range">{{ range.start }} — {{ range.end }}</span>
     </button>
     <section v-show="expanded" class="date-pop" aria-label="拍摄日期范围" @focusin="pinned = true">
       <header>
-        <Glyph name="calendar-event" /><strong>拍摄日期</strong><small>{{ count }} / {{ photos.length }} 张</small>
-        <button type="button" @click="zoom = range = undefined">重置</button>
-        <button type="button" aria-label="收起地图时间线" @click="close"><Glyph name="x" /></button>
+        <span class="date-title"><Glyph name="clock" />时间线</span>
+        <small>{{ count }}/{{ photos.length }} 张照片 · 滚轮缩放时间轴</small>
+        <button type="button" aria-label="清除时间筛选" title="清除时间筛选" :disabled="!range"
+          @click="zoom = range = undefined"><Glyph name="x" /></button>
       </header>
-      <svg viewBox="0 0 720 64" preserveAspectRatio="none" role="img" aria-label="拖动选择日期，滚轮缩放时间线"
+      <svg class="date-chart" viewBox="0 0 720 92" preserveAspectRatio="none" role="img" aria-label="拖动选择日期，滚轮缩放时间线"
         @pointerdown.prevent="begin" @pointermove="move" @pointerup="end" @pointercancel="cancel"
         @lostpointercapture="cancel" @wheel.stop.prevent="wheel">
-        <rect v-for="(n,i) in chart.bins" :key="i" :x="i*10+1" width="8" rx="1"
-          :y="62-(n ? Math.max(2,n/chart.peak*58) : 0)" :height="n ? Math.max(2,n/chart.peak*58) : 0" />
-        <rect v-if="selection" class="selection" :x="Math.min(718,selection.from*720)" y="1" height="62"
-          :width="Math.max(2,(selection.to-selection.from)*720)" />
+        <rect v-for="(n,i) in chart.bins" :key="i" :x="14+i*(692/72)+.5" :width="692/72-1.6" rx="1"
+          :y="67-(n ? Math.max(2,n/chart.peak*55) : 0)" :height="n ? Math.max(2,n/chart.peak*55) : 0" />
+        <rect v-if="selection" class="selection" :x="14+selection.from*692" y="10" height="59"
+          :width="Math.max(2,(selection.to-selection.from)*692)" />
+        <line x1="14" x2="706" y1="68" y2="68" class="axis-line" />
+        <text x="14" y="89">{{ chart.first }}</text>
+        <text x="360" y="89" text-anchor="middle">{{ chart.middle }}</text>
+        <text x="706" y="89" text-anchor="end">{{ chart.last }}</text>
       </svg>
-      <div class="axis"><small>{{ chart.first }}</small><small>{{ chart.middle }}</small><small>{{ chart.last }}</small></div>
       <div class="dates">
-        <input type="date" aria-label="起始日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
-          :value="span?.start ?? dateOf(full.min)" @change="apply(($event.target as HTMLInputElement).value, span?.end ?? dateOf(full.max))">
-        至
-        <input type="date" aria-label="结束日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
-          :value="span?.end ?? dateOf(full.max)" @change="apply(span?.start ?? dateOf(full.min), ($event.target as HTMLInputElement).value)">
+        <label class="date-box">
+          <input type="date" aria-label="起始日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
+            :value="span?.start ?? dateOf(full.min)" @change="apply(($event.target as HTMLInputElement).value, span?.end ?? dateOf(full.max))">
+          <span aria-hidden="true">-</span>
+          <input type="date" aria-label="结束日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
+            :value="span?.end ?? dateOf(full.max)" @change="apply(span?.start ?? dateOf(full.min), ($event.target as HTMLInputElement).value)">
+          <Glyph name="calendar" />
+        </label>
       </div>
     </section>
   </div>
@@ -112,17 +123,24 @@ function close() { pinned.value = hover.value = false; cancel() }
   background: color-mix(in srgb,var(--text-muted) 65%,transparent); }
 .date-handle:hover::after { background: var(--accent); }
 .date-handle.filtered { width: max-content; font-size: .85rem; background: var(--panel); color: var(--accent); }
-.date-pop { position: absolute; left: 0; right: 0; bottom: 23px; background: var(--panel); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
-.date-pop header, .axis, .dates { display: flex; align-items: center; gap: 6px; }
+.date-pop { position: absolute; left: 0; right: 0; bottom: 23px; background: color-mix(in srgb, var(--panel) 95%, transparent);
+  color: var(--text); border: 1px solid var(--border); border-radius: calc(12px * var(--r,1));
+  padding: 8px 12px; box-shadow: var(--shadow, 0 12px 32px rgb(0 0 0 / .22)); backdrop-filter: blur(8px); }
+.date-pop header, .dates { display: flex; align-items: center; gap: 6px; }
+.date-title { display: flex; align-items: center; gap: 6px; font-weight: 550; font-size: .86rem; }
+.date-pop header { font-size: .82rem; color: var(--text-muted); }
+.date-pop header button:disabled { opacity: .35; }
 .date-pop header small { margin-right: auto; }
 .date-pop header button { color: var(--accent); }
-.date-pop svg[role=img] { display: block; width: 100%; height: 64px; cursor: crosshair; touch-action: none;
-  fill: var(--accent); fill-opacity: .65; border-bottom: 1px solid var(--border); }
-.selection { fill-opacity: .16; stroke: var(--accent); stroke-width: 1; }
-.axis { justify-content: space-between; font-size: .9em; }
-.dates { margin-top: 6px; justify-content: center; }
-.dates input { width: 140px; min-width: 0; background: var(--input); border: 1px solid var(--input-border);
-  border-radius: var(--radius); padding: 4px; color: var(--text); }
-@container(max-width: 470px) { .axis small:nth-child(2) { display: none; } .date-pop { padding: 4px 6px; } }
+.date-pop .date-chart { display: block; width: 100%; height: 92px; cursor: crosshair; touch-action: none;
+  fill: var(--accent); fill-opacity: .6; }
+.date-pop .date-chart text { fill: var(--text-muted); font-size: 11px; }
+.axis-line { stroke: var(--border-strong, var(--border)); }
+.selection { fill-opacity: .15; stroke: var(--accent); stroke-width: 1; }
+.dates { padding-top: 4px; justify-content: center; }
+.date-box { display: flex; align-items: center; gap: 4px; width: min(100%, 310px);
+  background: var(--input); border: 1px solid var(--input-border); border-radius: var(--radius);
+  padding: 3px 8px; color: var(--text-muted); }
+.date-box input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 2px 0; color: var(--text); font: inherit; }
+@container(max-width: 470px) { .date-pop { padding: 4px 6px; } .date-pop header small { display: none; } }
 </style>

@@ -17,14 +17,34 @@ const scroller = ref<HTMLElement>(), content = ref<HTMLElement>(), sentinel = re
 const width = ref(0), height = ref(0), top = ref(0), max = ref(0)
 const days = computed(() => datedPhotos(props.group ?? props.list?.photos ?? []))
 const layout = computed(() => buildPhotoTimeline(days.value, width.value, !!props.group))
-const months = computed(() => layout.value.months.filter(mark => mark.key !== '未知日期'))
 const rows = computed(() => visibleRows(layout.value, top.value, height.value))
 
-function seek(value: number) {
+let pendingBottom = false
+async function seek(value: number) {
   const el = scroller.value
   if (!el) return
-  el.scrollTop = Math.max(0, Math.min(max.value, value))
-  top.value = el.scrollTop
+  const limit = Math.max(0, el.scrollHeight - el.clientHeight)
+  max.value = limit
+  const position = Math.max(0, Math.min(limit, value))
+  // Mount the destination rows before exposing that part of the scroll surface.
+  top.value = position
+  await nextTick()
+  if (scroller.value === el) el.scrollTop = position
+  if (props.list?.more && !props.list.loading && position >= limit - 2) {
+    pendingBottom = true
+    emit('more')
+  }
+}
+let scrollFrame = 0
+function onScroll() {
+  if (scrollFrame) return
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0
+    const el = scroller.value
+    if (!el) return
+    top.value = el.scrollTop
+    max.value = Math.max(0, el.scrollHeight - el.clientHeight)
+  })
 }
 
 function measure() {
@@ -41,11 +61,20 @@ onMounted(() => {
   observer.observe(content.value!)
   measure()
 })
+let layoutWidth = 0
 watch(layout, (next, prev) => {
   const el = scroller.value
   if (!el?.clientHeight) return
-  const old = prev.rows[rowAt(prev, top.value)]
+  const widthChanged = layoutWidth !== width.value
+  layoutWidth = width.value
   measure()
+  if (pendingBottom && !props.list?.loading && !props.list?.error) {
+    pendingBottom = false
+    seek(max.value)
+    return
+  }
+  if (!widthChanged) return // appending a page must not yank the scroll position
+  const old = prev.rows[rowAt(prev, top.value)]
   if (!old) return
   const id = old.tiles[0].photo.id
   const anchor = next.rows.find(r => r.tiles.some(t => t.photo.id === id))
@@ -64,7 +93,7 @@ watch([sentinel, () => props.active, () => props.list?.loading], () => {
   }, { root: scroller.value, rootMargin: '800px' })
   more.observe(sentinel.value)
 }, { flush: 'post' })
-onUnmounted(() => { observer.disconnect(); more?.disconnect() })
+onUnmounted(() => { observer.disconnect(); more?.disconnect(); cancelAnimationFrame(scrollFrame) })
 
 async function navigate(e: KeyboardEvent, row: Row, col: number) {
   if (!e.key.startsWith('Arrow') || !(e.target instanceof HTMLElement) || !e.target.matches('.photo')) return
@@ -92,16 +121,10 @@ async function navigate(e: KeyboardEvent, row: Row, col: number) {
 </script>
 
 <template>
-  <nav v-if="list && months.length >= 2" class="months" aria-label="按年月跳转">
-    <Glyph name="calendar-event" />
-    <button class="month" v-for="m in months" :key="m.key" type="button" @click="seek(m.top)">
-      {{ m.key }} <span>· {{ m.count }}</span>
-    </button>
-  </nav>
   <div class="photo-timeline">
     <div ref="scroller" :class="group ? 'map-detail-scroll' : 'timeline'" class="gallery-scroll"
       tabindex="0" :aria-label="group ? '选中地点的照片' : '照片列表'" :data-count="group?.length ?? list?.photos.length"
-      @scroll="top = scroller!.scrollTop">
+      @scroll="onScroll">
       <div ref="content">
         <div v-if="!days.length" class="empty">
           <Glyph name="photo-off" />
@@ -142,7 +165,7 @@ async function navigate(e: KeyboardEvent, row: Row, col: number) {
 .gallery-rows { position: relative; }
 .gallery-row, .gallery-tile, .gallery-tile h3 { position: absolute; inset: 0 0 auto; }
 .gallery-tile { bottom: 0; right: auto; }
-.album .gallery-tile h3 { font-size: 1rem; font-weight: 550; margin: 0; white-space: nowrap; overflow: hidden;
+.album .gallery-tile h3 { font-size: .82rem; font-weight: 550; margin: 0; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; line-height: 34px; color: var(--text); }
 .map-detail-scroll .gallery-tile h3 { font-size: .88rem; }
 .gallery-tile .photo { display: block; height: 100%; aspect-ratio: auto; border-radius: 0; cursor: zoom-in; }

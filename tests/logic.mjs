@@ -129,3 +129,22 @@ test('人脸分组继承名称，合照不重复归组，损坏索引拒绝加�
   match(people,ambiguous)
   assert.equal(ambiguous[0].person,'new')
 })
+
+import { buildPhotoTimeline, datedPhotos, MIN_GALLERY_WIDTH } from '../src/lib/photoTimeline.ts'
+test('justified 行右缘齐平、窄宽有下限、月份标记在行首', () => {
+  const photo = (id, day, width, height) => ({ id, width, height, fields: { taken_at: day + ' 10:00:00' } })
+  const photos = [
+    ...Array.from({ length: 9 }, (_, i) => photo('a' + i, '2024-05-02', 1600, 1200)),
+    photo('b0', '2024-04-01', 800, 1600), photo('b1', '2024-04-01', 2400, 800),
+  ]
+  const layout = buildPhotoTimeline(datedPhotos(photos), 900)
+  for (const row of layout.rows.filter(r => r.tiles.length >= 4)) {
+    const last = row.tiles.at(-1)
+    assert(Math.abs(last.left + last.width - 900) < 0.001, 'complete row fills width')
+  }
+  assert.deepEqual(layout.months.map(m => m.key), ['2024-05', '2024-04'])
+  assert.equal(layout.months[1].top, layout.rows.find(r => r.month === '2024-04').top)
+  const narrow = buildPhotoTimeline(datedPhotos(photos), 120)
+  const first = narrow.rows[0], lastTile = first.tiles.at(-1)
+  assert(Math.abs(lastTile.left + lastTile.width - MIN_GALLERY_WIDTH) < 0.001)
+})

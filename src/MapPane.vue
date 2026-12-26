@@ -22,15 +22,27 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ locate: [location: { lat: number, lon: number }] }>()
 const pins = shallowRef<Cluster[]>([])
-const year = ref(''), camera = ref('')
+const yearSel = ref<string[]>([]), cameraSel = ref<string[]>([])
+const openChip = ref('')
+const timeSignal = ref(0)
+function toggle(kind: 'year' | 'camera', value: string) {
+  const list = kind === 'year' ? yearSel : cameraSel
+  list.value = list.value.includes(value) ? list.value.filter(v => v !== value) : [...list.value, value]
+}
+const counted = (values: (string | undefined)[]) => {
+  const counts = new Map<string, number>()
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count }))
+}
 const photos = props.list.photos.filter(hasGps)
-const years = [...new Set(photos.map(p => photoDay(p)?.slice(0, 4)).filter((value): value is string => !!value))].sort().reverse()
-const cameras = [...new Set(photos.map(p => p.fields.camera).filter(Boolean))].sort()
+const years = counted(photos.map(p => photoDay(p)?.slice(0, 4))).sort((a, b) => b.value.localeCompare(a.value))
+const cameras = counted(photos.map(p => p.fields.camera))
 const focusPhotos = shallowRef<GeoPhoto[]>([])
 const selected = shallowRef<GeoPhoto>()
 const range = ref<DateSpan>()
 const dated = computed(() => photos.filter(p =>
-  (!year.value || photoDay(p)?.startsWith(year.value)) && (!camera.value || camera.value === p.fields.camera)))
+  (!yearSel.value.length || yearSel.value.includes(photoDay(p)?.slice(0, 4) ?? '')) &&
+  (!cameraSel.value.length || cameraSel.value.includes(p.fields.camera ?? ''))))
 const filtered = computed(() => {
   const span = range.value
   if (!span) return dated.value
@@ -87,9 +99,11 @@ function closePreview() {
   selected.value = undefined
 }
 function resetFilters() {
-  year.value = camera.value = ''
+  yearSel.value = cameraSel.value = []
   range.value = undefined
+  openChip.value = ''
 }
+const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.length || range.value))
 function update() {
   if (!props.active) {
     if (map) map.paused = true
@@ -141,7 +155,6 @@ onMounted(() => {
   window.addEventListener('curio-theme', redraw)
 })
 watch(() => props.location, () => { resetFilters(); closePreview() })
-watch(year, () => { range.value = undefined }, { flush: 'sync' })
 watch(filtered, points => {
   const allowed = new Set(points.map(p => p.id))
   if (focusPhotos.value.length) focusPhotos.value = focusPhotos.value.filter(p => allowed.has(p.id))
@@ -165,13 +178,38 @@ onUnmounted(() => {
       <option value="road">高德 · 道路</option><option value="satellite">高德 · 卫星</option>
       <option value="road-labels-off">高德 · 无标注</option><option value="offline">离线 · 无底图</option>
     </select>
-    <select v-model="year" aria-label="拍摄年份">
-      <option value="">全部年份</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-    </select>
-    <select v-model="camera" aria-label="筛选相机">
-      <option value="">所有相机</option><option v-for="c in cameras" :key="c" :value="c">{{ c }}</option>
-    </select>
-    <Button v-if="year || camera || range" label="清除筛选" variant="text" size="small" @click="resetFilters" />
+    <div class="filter-chips" @keydown.esc="openChip = ''">
+      <span class="chip-wrap">
+        <button type="button" class="chip" :class="{active: yearSel.length}" aria-haspopup="true"
+          :aria-expanded="openChip === 'year'" @click="openChip = openChip === 'year' ? '' : 'year'">
+          <Glyph name="calendar-event" />年份<template v-if="yearSel.length"> · {{ yearSel.length }}</template>
+        </button>
+        <span v-if="openChip === 'year'" class="chip-pop" role="group" aria-label="筛选年份">
+          <label v-for="y in years" :key="y.value">
+            <input type="checkbox" :checked="yearSel.includes(y.value)" @change="toggle('year', y.value)">
+            {{ y.value }}<small>{{ y.count }}</small>
+          </label>
+        </span>
+      </span>
+      <span class="chip active" title="地图只显示带 GPS 坐标的照片"><Glyph name="map-pin" />GPS</span>
+      <span class="chip-wrap">
+        <button type="button" class="chip" :class="{active: cameraSel.length}" aria-haspopup="true"
+          :aria-expanded="openChip === 'camera'" aria-label="筛选相机"
+          @click="openChip = openChip === 'camera' ? '' : 'camera'">
+          <Glyph name="camera" />相机<template v-if="cameraSel.length"> · {{ cameraSel.length }}</template>
+        </button>
+        <span v-if="openChip === 'camera'" class="chip-pop" role="group" aria-label="筛选相机选项">
+          <label v-for="c in cameras" :key="c.value">
+            <input type="checkbox" :checked="cameraSel.includes(c.value)" @change="toggle('camera', c.value)">
+            {{ c.value }}<small>{{ c.count }}</small>
+          </label>
+        </span>
+      </span>
+      <button type="button" class="chip" :class="{active: range}" @click="timeSignal++">
+        <Glyph name="clock" />时间<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
+      </button>
+      <Button v-if="filtering" label="清除筛选" variant="text" size="small" @click="resetFilters" />
+    </div>
   </div>
   <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
   <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
@@ -200,7 +238,7 @@ onUnmounted(() => {
           </button>
         </div>
         <div class="map-note">
-          <template v-if="year || camera || range">筛选后 {{ filtered.length }} 张</template>
+          <template v-if="filtering">筛选后 {{ filtered.length }} 张</template>
           <template v-else-if="list.photos.length">{{ list.photos.length }} 张带坐标的照片 · 点击标记查看照片</template>
           <template v-else>{{ gpsHint }}</template>
           <span v-if="list.total > list.offset">（共 {{ list.total }} 张，仅显示前 {{ list.offset }} 张）</span>
@@ -210,7 +248,7 @@ onUnmounted(() => {
           <Button size="small" aria-label="缩小地图" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>
         </div>
         <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />显示全部</Button>
-        <DateRange v-model="range" :photos="dated" :count="filtered.length" />
+        <DateRange v-model="range" :photos="dated" :count="filtered.length" :open-signal="timeSignal" />
       </div>
       <div v-show="active && strip.length && !focusPhotos.length" class="filmstrip" aria-label="当前视野内的照片">
         <PhotoCell v-for="p in strip.slice(0, 40)" :key="p.id" :photo="p" />
@@ -224,6 +262,7 @@ onUnmounted(() => {
           <small v-if="settings.placeNamesEnabled && settings.amapWebServiceKey && address">
             <PlaceName :api-key="settings.amapWebServiceKey" :lat="address.lat" :lon="address.lon" />
           </small>
+          <small v-else-if="address">{{ address.lat.toFixed(5) }}, {{ address.lon.toFixed(5) }}</small>
         </div>
         <button v-if="focusPhotos.length > 1" type="button" aria-label="放大此组" title="放大此组" @click="zoomGroup"><Glyph name="focus-2" /></button>
         <button type="button" aria-label="关闭预览" title="关闭预览" @click="closePreview"><Glyph name="x" /></button>

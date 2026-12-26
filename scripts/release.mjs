@@ -8,7 +8,7 @@ const dist = 'dist/curio-dodophotos/'
 const manifest = JSON.parse(readFileSync('plugin.json', 'utf8'))
 assert.equal(manifest.id, 'net.onemo.dodophotos')
 assert.equal(manifest.api, 1)
-assert.equal(manifest.version, '0.4.1')
+assert.equal(manifest.version, '0.4.2')
 assert.deepEqual(manifest.permissions, ['metadata.read', 'files.read', 'ui', 'network'])
 assert.deepEqual(manifest.network, ['*.is.autonavi.com', 'webapi.amap.com', '*.amap.com', '*.autonavi.com', 'restapi.amap.com', 'cdn-lfs-us-1.hf.co', 'cdn-lfs.hf.co',
   'cas-bridge.xethub.hf.co', 'huggingface.co', 'hf-mirror.com', 'cdn-lfs.huggingface.co', '*.xethub.hf.co'])

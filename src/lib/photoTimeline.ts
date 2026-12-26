@@ -23,9 +23,11 @@ export function datedPhotos(photos: Photo[]) {
   return days
 }
 
-export function buildPhotoTimeline(days: ReturnType<typeof datedPhotos>, width: number, mapRows = false): Layout {
+export const MIN_GALLERY_WIDTH = 240
+export function buildPhotoTimeline(days: ReturnType<typeof datedPhotos>, availableWidth: number, mapRows = false): Layout {
   const layout: Layout = { rows: [], months: [], years: [], height: 0 }
-  if (width <= 0) return layout
+  if (availableWidth <= 0) return layout
+  const width = Math.max(MIN_GALLERY_WIDTH, availableWidth)
   const gap = mapRows ? 6 : 4
   let tiles: Tile[] = []
   let sum = 0, month = ''
@@ -35,11 +37,11 @@ export function buildPhotoTimeline(days: ReturnType<typeof datedPhotos>, width: 
     const size = full ? fitted : Math.min(mapRows ? width * .52 : 190, fitted)
     const header = tiles.some(t => t.heading) ? HEADER : 0
     let left = 0
-    for (const tile of tiles) {
-      tile.width *= size
+    tiles.forEach((tile, i) => {
+      tile.width = full && i === tiles.length - 1 ? Math.max(1, width - left) : tile.width * size
       tile.left = left
       left += tile.width + gap
-    }
+    })
     let end = width
     for (let i = tiles.length - 1; i >= 0; i--) {
       const tile = tiles[i]

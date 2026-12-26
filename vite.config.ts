@@ -7,7 +7,7 @@ const { icons } = JSON.parse(readFileSync('node_modules/@iconify-json/tabler/ico
 const names = [
   'photo', 'compass', 'map', 'refresh', 'calendar-event', 'history', 'map-pin', 'camera', 'focus-2', 'photo-off',
   'users', 'folder', 'zoom-in', 'zoom-out', 'adjustments-horizontal', 'user-scan', 'library-photo',
-  'layout-sidebar-left-expand', 'layout-sidebar-left-collapse', 'settings', 'x',
+  'layout-sidebar-left-expand', 'layout-sidebar-left-collapse', 'settings', 'x', 'clock', 'calendar',
 ]
 const selected = Object.fromEntries(names.map(name => {
   if (!icons[name]) throw Error('Missing Tabler icon ' + name)
