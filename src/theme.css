@@ -53,3 +53,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Shared controls: one implementation for every view, host tokens only. */
+.ui-input, .ui-select, select, input[type=search], input[type=text],
+input[type=password], input[type=number] {
+  min-height: 34px; padding: 5px 9px; color: var(--text); background: var(--input);
+  border: 1px solid var(--input-border); border-radius: var(--radius); font: inherit;
+}
+.ui-input::placeholder, input::placeholder { color: var(--text-muted); }
+.ui-input:disabled, .ui-select:disabled, select:disabled, input:disabled { opacity: .62; }
+.ui-popover {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: calc(12px * var(--r, 1));
+  box-shadow: var(--shadow, 0 12px 32px rgb(0 0 0 / .2));
+}
+.ui-icon-button {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted);
+}
+.ui-icon-button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.ui-note { color: var(--text-muted); font-size: .92rem; line-height: 1.6; }
+.ui-error { color: var(--danger); overflow-wrap: anywhere; }
+.ui-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+progress { accent-color: var(--accent); }

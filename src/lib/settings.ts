@@ -1,10 +1,11 @@
+import type { LanguagePref } from './i18n.ts'
 import { FACE_MODEL_DOWNLOAD_SOURCE_IDS, FACE_MODEL_IDS, type FaceModelDownloadSource, type FaceModelId } from '../features/faces/modelCatalog.ts'
 
 export type TabName = 'timeline' | 'explore' | 'map' | 'people'
 export type MapStyle = 'road' | 'satellite' | 'road-labels-off'
-export type { FaceModelDownloadSource, FaceModelId }
+export type { FaceModelDownloadSource, FaceModelId, LanguagePref }
 export type Settings = {
-  defaultTab: TabName, pageSize: number, mapStyle: MapStyle, extractorEnabled: boolean,
+  language: LanguagePref, defaultTab: TabName, pageSize: number, mapStyle: MapStyle, extractorEnabled: boolean,
   mapSource: 'amap' | 'offline', photoPins: boolean, faceEnabled: boolean,
   amapWebServiceKey: string, placeNamesEnabled: boolean,
   amapJsKey: string, amapSecurityCode: string,
@@ -21,11 +22,12 @@ function settingNumber(value: unknown, fallback: number, min: number, max: numbe
 
 export function normalizeSettings(raw?: Record<string, unknown> | null): Settings {
   const {
-    defaultTab, pageSize, mapStyle, extractorEnabled, mapSource, photoPins, faceEnabled,
+    language, defaultTab, pageSize, mapStyle, extractorEnabled, mapSource, photoPins, faceEnabled,
     amapWebServiceKey, placeNamesEnabled, amapJsKey, amapSecurityCode,
     faceModel, faceModelSource, faceMinDetection, faceMaxDistance, faceMinCount,
   } = raw ?? {}
   return {
+    language: language === 'zh-CN' || language === 'en' ? language : 'auto',
     defaultTab: defaultTab === 'explore' || defaultTab === 'map' || defaultTab === 'people' ? defaultTab : 'timeline',
     pageSize: Math.max(100, Math.min(1000, Math.round(Number(pageSize) || 500))),
     mapStyle: mapStyle === 'satellite' || mapStyle === 'road-labels-off' ? mapStyle : 'road',

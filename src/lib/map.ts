@@ -1,3 +1,4 @@
+import { MAP_COLORS } from './config.ts'
 // Minimal slippy map on canvas: Amap (高德) raster tiles, no library.
 // Leaflet from a CDN would need network + script-src allowances Curio's
 // CSP does not grant plugin pages, so tiles are drawn directly and the
@@ -169,7 +170,7 @@ export class PhotoMap {
     const { ctx } = this;
     const { width, height } = this.viewport();
     const styles = getComputedStyle(document.documentElement);
-    ctx.fillStyle = styles.getPropertyValue('--surface-2') || '#888';
+    ctx.fillStyle = styles.getPropertyValue('--surface-2') || MAP_COLORS.fallbackSurface;
     ctx.fillRect(0, 0, width, height);
 
     const [cx, cy] = project(this.center[0], this.center[1], this.zoom);
@@ -226,7 +227,7 @@ export class PhotoMap {
     }));
 
     this.onPins?.(this.clusters)
-    const accent = styles.getPropertyValue('--accent') || '#2f7d4f';
+    const accent = styles.getPropertyValue('--accent') || MAP_COLORS.fallbackAccent;
     for (const c of this.clusters) {
       const r = c.points.length === 1 ? 7 : Math.min(12 + Math.log10(c.points.length) * 6, 24);
       ctx.beginPath();
@@ -236,10 +237,10 @@ export class PhotoMap {
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = styles.getPropertyValue('--panel') || MAP_COLORS.pinStroke;
       ctx.stroke();
       if (c.points.length > 1) {
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = styles.getPropertyValue('--accent-text') || MAP_COLORS.pinStroke;
         ctx.font = '600 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -248,9 +249,9 @@ export class PhotoMap {
     }
 
     if (this.style === 'offline') return
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'
+    ctx.fillStyle = MAP_COLORS.badgeBg
     ctx.fillRect(width - 112, height - 20, 112, 20)
-    ctx.fillStyle = 'rgba(0,0,0,0.82)'
+    ctx.fillStyle = MAP_COLORS.badgeText
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';

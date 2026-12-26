@@ -22,6 +22,10 @@ const photo = id => ({ ...item(id), fields: {
 } })
 window.emit = (event, data = {}) => listeners.get('plugin.' + event)?.forEach(cb => cb({data}))
 window.Curio = { connect: () => ({
+  app: {
+    async info() { return { name: 'Curio', version: '1.5.0', apiVersion: 1, platform: 'linux', arch: 'x86_64', language: config.hostLang || 'zh-CN' } },
+    async theme() { return { name: 'mock', dark: !!config.dark, tokens: {} } },
+  },
   on(event, cb) {
     const subs = listeners.get(event) || new Set()
     listeners.set(event, subs)
@@ -40,7 +44,7 @@ window.Curio = { connect: () => ({
     async get() {
       if (config.defaults) throw Error('offline')
       if (config.settings) return JSON.parse(config.settings)
-      return { defaultTab: config.tab, pageSize: config.size || 100, extractorEnabled: !window.disabled,
+      return { language: config.lang || 'auto', defaultTab: config.tab, pageSize: config.size || 100, extractorEnabled: !window.disabled,
         mapStyle: 'road', mapSource: 'amap', photoPins: true, faceEnabled: false, amapWebServiceKey: '',
         placeNamesEnabled: false, faceModel: 'builtin', faceModelSource: 'huggingface',
         faceMinDetection: 0.7, faceMaxDistance: 0.5, faceMinCount: 3 }

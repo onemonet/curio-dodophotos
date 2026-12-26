@@ -2,11 +2,11 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { formatCoord } from '../../lib/logic.ts'
 import { reverseGeocode } from './amap.ts'
+import { t } from '../../lib/useT.ts'
 
 const props = defineProps<{ apiKey: string; lat: number; lon: number }>()
 const name = ref('')
 const loading = ref(false)
-const isChinese = typeof navigator === 'undefined' || navigator.language.toLowerCase().startsWith('zh')
 const coordinate = computed(() => formatCoord(props.lat, props.lon))
 const display = computed(() => name.value || coordinate.value)
 let controller: AbortController | undefined
@@ -40,7 +40,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <span class="place-name" :title="display" :aria-busy="loading" :aria-label="isChinese ? `地点：${display}` : `Place: ${display}`">
+  <span class="place-name" :title="display" :aria-busy="loading" :aria-label="t('place.label', { name: display })">
     {{ display }}
   </span>
 </template>

@@ -1,6 +1,14 @@
-# DodoPhotos for Curio 0.4.4
+# DodoPhotos for Curio 0.5.0
 
 在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
+
+Browse photos in Curio by album, date, place and person. Shows the whole library by default, reuses Curio's photos, EXIF fields and permissions, and runs face recognition locally.
+
+## 语言与主题 / Language & theme
+
+界面支持中文和英文，默认跟随 Curio 的显示语言（`app.info().language`），可在插件设置中手动切换为中文或 English，切换即时生效。颜色、圆角和字体跟随 Curio 主题（`curio.css` 变量与 `app.theme()`），明暗自动适配。
+
+The UI is available in Chinese and English. By default it follows Curio's display language (`app.info().language`); switch manually to 中文 or English in plugin settings — changes apply instantly. Colours, corner radius and fonts follow the Curio theme (`curio.css` variables and `app.theme()`), including light/dark mode.
 
 ## 安装与升级
 
@@ -71,6 +79,8 @@ npm test
 - Curio 类型声明来自 v1.5.0，许可见 `vendor/LICENSE`。宿主提供运行时。
 
 ## 更新日志
+
+- **0.5.0** 模块化与国际化：常量/字段/权限集中到 `src/lib/config.ts`（发布脚本断言与 plugin.json 同步），文案全部抽离到 `src/locales/` 中英词条（完整性单测），语言默认跟随 Curio 并可在设置中覆盖，颜色只走宿主主题变量；UI 控件统一：共享 FilterChip/EmptyState/IconButton 与主题层控件样式，地图筛选、空状态、搜索与输入框不再各写一套。
 
 - **0.4.4** 界面整洁化：移除主界面顶部相册行，相册范围改在设置中选择（非全库时顶部保留小指示，点击打开设置）；地图地点搜索与筛选 chip、底图选择合并为一条紧凑工具栏，搜索结果改为浮层；人物页模型参数与扫描说明收进折叠区，人物搜索移入标题行。
 

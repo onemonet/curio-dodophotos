@@ -7,6 +7,8 @@ import type { photoList } from './photos.ts'
 import PhotoCell from './PhotoCell.vue'
 import TimeScrubber from './TimeScrubber.vue'
 import Glyph from './Glyph.vue'
+import { localeVersion, t } from './lib/useT.ts'
+import EmptyState from './ui/EmptyState.vue'
 
 const props = defineProps<{
   list?: ReturnType<typeof photoList>, search?: string, active: boolean,
@@ -16,7 +18,7 @@ const emit = defineEmits<{ more: [], locate: [photo: GeoPhoto] }>()
 const scroller = ref<HTMLElement>(), content = ref<HTMLElement>(), sentinel = ref<HTMLElement>()
 const width = ref(0), height = ref(0), top = ref(0), max = ref(0)
 const days = computed(() => datedPhotos(props.group ?? props.list?.photos ?? []))
-const layout = computed(() => buildPhotoTimeline(days.value, width.value, !!props.group))
+const layout = computed(() => { void localeVersion.value; return buildPhotoTimeline(days.value, width.value, !!props.group) })
 const rows = computed(() => visibleRows(layout.value, top.value, height.value))
 
 let pendingBottom = false
@@ -123,13 +125,12 @@ async function navigate(e: KeyboardEvent, row: Row, col: number) {
 <template>
   <div class="photo-timeline">
     <div ref="scroller" :class="group ? 'map-detail-scroll' : 'timeline'" class="gallery-scroll"
-      tabindex="0" :aria-label="group ? '选中地点的照片' : '照片列表'" :data-count="group?.length ?? list?.photos.length"
+      tabindex="0" :aria-label="t(group ? 'timeline.placePhotos' : 'timeline.photos')" :data-count="group?.length ?? list?.photos.length"
       @scroll="onScroll">
       <div ref="content">
-        <div v-if="!days.length" class="empty">
-          <Glyph name="photo-off" />
-          {{ search && !list?.fallback ? `没有匹配「${search}」的照片` : '库里还没有图片。把照片文件夹作为 Location 加入，或导入照片后刷新。' }}
-        </div>
+        <EmptyState v-if="!days.length" icon="photo-off">
+          {{ search && !list?.fallback ? t('timeline.noMatch', { search }) : t('timeline.empty') }}
+        </EmptyState>
         <div class="gallery-rows" :style="{height:layout.height+'px'}">
           <section v-for="row in rows" :key="row.tiles[0].photo.id" class="gallery-row"
             :style="{top:row.top+'px',height:row.height-6+'px'}" :data-month="row.month">
@@ -141,13 +142,13 @@ async function navigate(e: KeyboardEvent, row: Row, col: number) {
                 :style="{top:-row.header+'px',height:row.header+'px',width:tile.headingWidth+'px'}">{{ tile.heading }}</h3>
               <PhotoCell :photo="tile.photo" :badge="!group" />
               <button v-if="group && hasGps(tile.photo)" type="button" class="locate-photo"
-                :aria-label="'在地图上定位 ' + tile.photo.name" title="在地图上定位"
+                :aria-label="t('timeline.locateNamed', { name: tile.photo.name })" :title="t('timeline.locate')"
                 @click="emit('locate', tile.photo)"><Glyph name="map-pin" /></button>
             </div>
           </section>
         </div>
         <div v-if="list?.more" ref="sentinel" class="more">
-          <Button :label="list.loading ? '加载中…' : '加载更多'" variant="outlined" :disabled="list.loading" @click="emit('more')" />
+          <Button :label="t(list.loading ? 'common.loading' : 'common.loadMore')" variant="outlined" :disabled="list.loading" @click="emit('more')" />
         </div>
       </div>
     </div>

@@ -1,22 +1,23 @@
 // Adapted from DodoPhotos for Pixcall's photoTimeline and justifiedRows (MIT).
 import type { Photo } from '../curio.ts'
 import { groupByDay } from './logic.ts'
+import { UNKNOWN_DAY } from './config.ts'
+import { formatDate, t } from './i18n.ts'
 
 export const HEADER = 34
 export type Mark = { key: string, top: number, count: number }
 type Tile = { photo: Photo, left: number, width: number, heading: string, headingWidth: number }
 export type Row = { top: number, height: number, header: number, month: string, tiles: Tile[] }
 export type Layout = { rows: Row[], months: Mark[], years: Mark[], height: number }
-const formatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })
 
 export function dayLabel(day: string) {
   const date = new Date(day + 'T12:00:00')
-  return Number.isFinite(date.getTime()) ? formatter.format(date) : '未知日期'
+  return Number.isFinite(date.getTime()) ? formatDate(date, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }) : t('common.unknownDate')
 }
 
 export function datedPhotos(photos: Photo[]) {
   const days = groupByDay([...new Map(photos.map(p => [p.id, p])).values()])
-  days.sort((a, b) => a.day === '未知日期' ? 1 : b.day === '未知日期' ? -1 : b.day.localeCompare(a.day))
+  days.sort((a, b) => a.day === UNKNOWN_DAY ? 1 : b.day === UNKNOWN_DAY ? -1 : b.day.localeCompare(a.day))
   for (const { items } of days) {
     items.sort((a,b) => (b.fields.taken_at || '').localeCompare(a.fields.taken_at || ''))
   }
@@ -66,7 +67,7 @@ export function buildPhotoTimeline(days: ReturnType<typeof datedPhotos>, availab
     month = ym
     note(layout.months, ym, items.length)
     note(layout.years, ym.slice(0, 4), items.length)
-    const label = dayLabel(day) + (mapRows ? '' : '  ·  ' + items.length + ' 张')
+    const label = dayLabel(day) + (mapRows ? '' : '  ·  ' + t('common.photos', { count: items.length }))
     items.forEach((photo, i) => {
       const { width: w, height: h } = photo
       const ratio = w && h && w > 0 && h > 0 ? w / h : 1

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.ts'
 import type { InferenceSession, Tensor } from 'onnxruntime-web'
 import { curio } from '../../curio.ts'
 import { loadFaceModel, isFaceModelDownloaded, type FaceModelId } from './modelAssets.ts'
@@ -62,7 +63,7 @@ function canvas(size: number) {
   const element = document.createElement('canvas')
   element.width = element.height = size
   const context = element.getContext('2d', { willReadFrequently: true })
-  if (!context) throw new Error('无法创建识别画布')
+  if (!context) throw new Error(t('face.canvasFailed'))
   return context
 }
 
@@ -70,7 +71,7 @@ async function preview(id: string, signal: AbortSignal) {
   try {
     const { url } = await curio.item.previewUrl({ id, size: 1024 })
     const response = await fetch(url, { signal })
-    if (!response.ok) throw new Error('预览读取失败')
+    if (!response.ok) throw new Error(t('face.previewFailed'))
     return await createImageBitmap(await response.blob())
   } catch {
     signal.throwIfAborted()
@@ -80,11 +81,11 @@ async function preview(id: string, signal: AbortSignal) {
 
 function vectorFrom(tensor: Tensor) {
   if (!(tensor.data instanceof Float32Array) || tensor.data.length < 128 || tensor.data.length > 4096)
-    throw new Error('人脸模型输出特征维度无效')
+    throw new Error(t('face.badDimension'))
   let norm = 0
   for (const value of tensor.data) norm += value * value
   norm = Math.sqrt(norm)
-  if (!norm || !Number.isFinite(norm)) throw new Error('人脸特征无效')
+  if (!norm || !Number.isFinite(norm)) throw new Error(t('face.badFeature'))
   return Array.from(tensor.data, value => Math.round(value / norm * 1e5) / 1e5)
 }
 
@@ -92,7 +93,7 @@ export async function createScanner(
   signal: AbortSignal, model: FaceModelId = 'builtin', detectionThreshold = 0.7,
 ): Promise<FaceScanner> {
   signal.throwIfAborted()
-  if (!(await isFaceModelDownloaded(model))) throw new Error(`所选模型 ${model} 尚未下载，请先在设置中下载。`)
+  if (!(await isFaceModelDownloaded(model))) throw new Error(t('face.modelMissing', { model }))
   signal.throwIfAborted()
 
   const base = new URL('./face-runtime/', document.baseURI)
@@ -149,7 +150,7 @@ export async function createScanner(
           }))
           : decodeScrfd(detector.outputNames.map(name => {
             const value = detectorResults[name]?.data
-            if (!(value instanceof Float32Array)) throw new Error('SCRFD 输出不是 Float32 数据')
+            if (!(value instanceof Float32Array)) throw new Error(t('face.scrfdType'))
             return value
           }), INPUT_SIZE, bitmap.width, bitmap.height, scale, detectionThreshold)
 

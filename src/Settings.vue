@@ -8,12 +8,25 @@ import InputText from 'openvue/inputtext'
 import SelectButton from 'openvue/selectbutton'
 import { curio, message } from './curio.ts'
 import { normalizeSettings, type Settings } from './lib/settings.ts'
+import { setLanguagePref } from './lib/i18n.ts'
+import { t } from './lib/useT.ts'
+import { LIMITS } from './lib/config.ts'
+import { computed } from 'vue'
 
 const props = defineProps<{ initial?: Settings }>()
 const emit = defineEmits<{ saved: [changes: Partial<Settings>], discard: [] }>()
 
-const tabs = [{ label: '时间线', value: 'timeline' }, { label: '探索', value: 'explore' }, { label: '地图', value: 'map' }, { label: '人物', value: 'people' }]
-const styles = [{ label: '道路', value: 'road' }, { label: '卫星', value: 'satellite' }, { label: '无标注', value: 'road-labels-off' }]
+const tabs = computed(() => (['timeline', 'explore', 'map', 'people'] as const).map(value => ({ label: t('tab.' + value as never), value })))
+const styles = computed(() => [
+  { label: t('settings.styleRoad'), value: 'road' },
+  { label: t('settings.styleSatellite'), value: 'satellite' },
+  { label: t('settings.styleNoLabels'), value: 'road-labels-off' },
+])
+const languages = computed(() => [
+  { label: t('settings.languageAuto'), value: 'auto' },
+  { label: '中文', value: 'zh-CN' },
+  { label: 'English', value: 'en' },
+])
 const form = ref(normalizeSettings())
 const size = ref('500')
 const amapKeyDraft = ref('')
@@ -31,9 +44,10 @@ async function init() {
   try {
     baseline = normalizeSettings(props.initial ?? await curio.plugin.settings.get())
     form.value = { ...baseline }
+    setLanguagePref(form.value.language)
     size.value = String(form.value.pageSize)
   } catch {
-    status.value = '设置读取失败，已采用默认值'
+    status.value = t('settings.loadFailed')
   }
   ready.value = true
 }
@@ -56,7 +70,7 @@ watch(() => props.initial, latest => {
 function flush() {
   if (timer === undefined && !failed.value) return saving
   failed.value = false
-  status.value = '保存中…'
+  status.value = t('settings.saving')
   clearTimeout(timer)
   timer = undefined
   const current = revision
@@ -80,12 +94,12 @@ function flush() {
       amapKeyDraft.value = ''
       clearAmapKey.value = false
       syncing = false
-      if (revision === current) status.value = '已保存'
+      if (revision === current) status.value = t('settings.saved')
       return true
     } catch (e) {
       if (revision === current) {
         failed.value = true
-        status.value = '保存失败：' + message(e)
+        status.value = t('settings.saveFailed', { error: message(e) })
       }
       return false
     }
@@ -93,85 +107,90 @@ function flush() {
   return saving
 }
 defineExpose({ flush })
+watch(() => form.value.language, language => setLanguagePref(language))
 watch([form, size, amapKeyDraft, clearAmapKey], () => {
   if (!ready.value || syncing) return
   revision++
   failed.value = false
-  status.value = '保存中…'
+  status.value = t('settings.saving')
   clearTimeout(timer)
-  timer = window.setTimeout(flush, 250)
+  timer = window.setTimeout(flush, LIMITS.settingsSaveDebounceMs)
 }, { deep: true, flush: 'sync' })
 onUnmounted(() => clearTimeout(timer))
 </script>
 
 <template>
   <section class="prefs">
-    <div><span>相册范围 <small>含子文件夹 · 各视图共享</small></span><AlbumPicker /></div>
-    <div><span id="defaultTab">打开时默认视图</span>
+    <div><span id="language">{{ t('settings.language') }}</span>
+      <SelectButton v-model="form.language" :options="languages" aria-labelledby="language"
+        option-label="label" option-value="value" :allow-empty="false" :disabled="!ready" />
+    </div>
+    <div><span>{{ t('settings.albumScope') }} <small>{{ t('settings.albumScopeHint') }}</small></span><AlbumPicker /></div>
+    <div><span id="defaultTab">{{ t('settings.defaultTab') }}</span>
       <SelectButton v-model="form.defaultTab" :options="tabs" aria-labelledby="defaultTab"
         option-label="label" option-value="value" :allow-empty="false" :disabled="!ready" />
     </div>
-    <div><label for="pageSize">时间线每页张数 <small>100–1000</small></label>
+    <div><label for="pageSize">{{ t('settings.pageSize') }} <small>100–1000</small></label>
       <InputText unstyled id="pageSize" v-model="size" type="number" min="100" max="1000" :disabled="!ready" />
     </div>
-    <div><label for="mapSource">地图源</label>
+    <div><label for="mapSource">{{ t('settings.mapSource') }}</label>
       <select id="mapSource" v-model="form.mapSource" :disabled="!ready">
-        <option value="amap">高德地图</option><option value="offline">离线 · 不加载底图</option>
+        <option value="amap">{{ t('settings.mapAmap') }}</option><option value="offline">{{ t('settings.mapOffline') }}</option>
       </select>
     </div>
-    <div v-if="form.mapSource === 'amap'"><span id="mapStyle">高德地图底图</span>
+    <div v-if="form.mapSource === 'amap'"><span id="mapStyle">{{ t('settings.mapStyle') }}</span>
       <SelectButton v-model="form.mapStyle" :options="styles" aria-labelledby="mapStyle"
         option-label="label" option-value="value" :allow-empty="false" :disabled="!ready" />
     </div>
     <template v-if="form.mapSource === 'amap'">
-      <div><label for="amapJsKey">高德 JS API Key</label>
+      <div><label for="amapJsKey">{{ t('settings.amapJsKey') }}</label>
         <input id="amapJsKey" v-model="form.amapJsKey" type="password" autocomplete="new-password"
-          placeholder="Web 端（JS API）Key" :disabled="!ready" />
+          :placeholder="t('settings.amapJsKeyPlaceholder')" :disabled="!ready" />
       </div>
-      <div><label for="amapSecurityCode">JS 安全密钥</label>
+      <div><label for="amapSecurityCode">{{ t('settings.amapSecurity') }}</label>
         <input id="amapSecurityCode" v-model="form.amapSecurityCode" type="password" autocomplete="new-password"
-          placeholder="对应 JS API Key 的安全密钥" :disabled="!ready" />
+          :placeholder="t('settings.amapSecurityPlaceholder')" :disabled="!ready" />
       </div>
-      <p>填写 JS API Key 后优先使用高德矢量地图。新 Key 通常还需安全密钥。Curio 1.5 默认限制外部脚本，加载失败时自动回退到栅格地图并提示原因。</p>
+      <p>{{ t('settings.amapVectorNote') }}</p>
     </template>
-    <div><label for="amapWebServiceKey">高德 Web 服务 Key</label>
+    <div><label for="amapWebServiceKey">{{ t('settings.amapWebKey') }}</label>
       <input id="amapWebServiceKey" v-model="amapKeyDraft" type="password" autocomplete="new-password"
-        :placeholder="baseline.amapWebServiceKey ? '已保存，留空保持不变' : '输入 Web 服务 Key'" :disabled="!ready" />
-      <Button v-if="baseline.amapWebServiceKey" label="移除 Key" size="small" variant="text"
+        :placeholder="t(baseline.amapWebServiceKey ? 'settings.keySavedPlaceholder' : 'settings.keyPlaceholder')" :disabled="!ready" />
+      <Button v-if="baseline.amapWebServiceKey" :label="t('settings.removeKey')" size="small" variant="text"
         :disabled="!ready" @click="clearAmapKey = !clearAmapKey; amapKeyDraft = ''" />
-      <small v-if="clearAmapKey">保存后将移除 Key</small>
+      <small v-if="clearAmapKey">{{ t('settings.keyWillRemove') }}</small>
     </div>
-    <div><label for="placeNamesEnabled">显示照片地点名称</label>
+    <div><label for="placeNamesEnabled">{{ t('settings.placeNames') }}</label>
       <ToggleSwitch v-model="form.placeNamesEnabled" input-id="placeNamesEnabled"
         :disabled="!ready || !(amapKeyDraft.trim() || baseline.amapWebServiceKey) || clearAmapKey" />
-      <small v-if="!(amapKeyDraft.trim() || baseline.amapWebServiceKey)">输入并保存高德 Web 服务 Key 后可开启地点名称解析。</small>
-      <small v-else>开启后会把照片坐标发送至高德进行逆地理解析，并缓存返回的地点名称。</small>
+      <small v-if="!(amapKeyDraft.trim() || baseline.amapWebServiceKey)">{{ t('settings.placeNamesNeedKey') }}</small>
+      <small v-else>{{ t('settings.placeNamesNote') }}</small>
     </div>
-    <div><label for="photoPins">地图标记显示照片</label>
+    <div><label for="photoPins">{{ t('settings.photoPins') }}</label>
       <ToggleSwitch v-model="form.photoPins" input-id="photoPins" :disabled="!ready" />
     </div>
-    <div><label for="faceEnabled">本机人脸识别</label>
+    <div><label for="faceEnabled">{{ t('settings.faceEnabled') }}</label>
       <ToggleSwitch v-model="form.faceEnabled" input-id="faceEnabled" :disabled="!ready" />
     </div>
-    <p>启用后，在「人物」页手动扫描。特征和分组在本机计算。切换模型会保留原有索引，但不同模型生成的特征不会混合匹配。</p>
+    <p>{{ t('settings.faceNote') }}</p>
     <ModelPicker v-model:model="form.faceModel" v-model:source="form.faceModelSource" :disabled="!ready" />
-    <div><label for="faceMinDetection">人脸检测置信度 <small>0–1 · 默认 0.70</small></label>
+    <div><label for="faceMinDetection">{{ t('settings.faceMinDetection') }} <small>{{ t('settings.faceMinDetectionHint') }}</small></label>
       <input id="faceMinDetection" v-model.number="form.faceMinDetection" type="number" min="0" max="1" step="0.01" :disabled="!ready" />
     </div>
-    <div><label for="faceMaxDistance">人脸最大识别距离 <small>0–2 · 越低越严格</small></label>
+    <div><label for="faceMaxDistance">{{ t('settings.faceMaxDistance') }} <small>{{ t('settings.faceMaxDistanceHint') }}</small></label>
       <input id="faceMaxDistance" v-model.number="form.faceMaxDistance" type="number" min="0" max="2" step="0.01" :disabled="!ready" />
     </div>
-    <div><label for="faceMinCount">分组最少照片数 <small>默认 3 张</small></label>
+    <div><label for="faceMinCount">{{ t('settings.faceMinCount') }} <small>{{ t('settings.faceMinCountHint') }}</small></label>
       <input id="faceMinCount" v-model.number="form.faceMinCount" type="number" min="2" step="1" :disabled="!ready" />
     </div>
-    <div><label for="extractorEnabled">兜底 EXIF 提取器</label>
+    <div><label for="extractorEnabled">{{ t('settings.extractor') }}</label>
       <ToggleSwitch v-model="form.extractorEnabled" input-id="extractorEnabled" :disabled="!ready" />
     </div>
-    <p>关闭后，本插件不再解析 EXIF，Curio 内置 Camera EXIF reader 不受影响。<strong>关闭状态下重新扫描会清空本插件提取器写入的字段值</strong>，内置 reader 随后会重新填充。</p>
+    <p>{{ t('settings.extractorNote') }}<strong>{{ t('settings.extractorWarn') }}</strong>{{ t('settings.extractorNoteTail') }}</p>
     <output aria-live="polite">{{ status }}</output>
     <div v-if="failed">
-      <Button label="重试保存" size="small" @click="flush" />
-      <Button v-if="initial" label="放弃未保存的修改" size="small" variant="text" @click="emit('discard')" />
+      <Button :label="t('settings.retrySave')" size="small" @click="flush" />
+      <Button v-if="initial" :label="t('settings.discard')" size="small" variant="text" @click="emit('discard')" />
     </div>
   </section>
 </template>
@@ -184,11 +203,7 @@ onUnmounted(() => clearTimeout(timer))
 .prefs strong { color: var(--text); font-weight: 600; }
 .prefs output { display: block; min-height: 1.65em; margin-top: 4px; }
 .prefs input[type=number] { width: 7em; text-align: right; }
-.prefs input[type=password] { width: min(19em, 65vw); padding: 7px 9px; color: var(--text); background: var(--input);
-  border: 1px solid var(--input-border); border-radius: var(--radius); font: inherit; }
-.prefs input[type=number] { min-height: 32px; padding: 5px 7px; color: var(--text); background: var(--input);
-  border: 1px solid var(--input-border); border-radius: var(--radius); font: inherit; }
-.prefs input:disabled { opacity: .62; }
+.prefs input[type=password] { width: min(19em, 65vw); }
 .prefs .p-togglebutton { padding: 3px; }
 .prefs .p-togglebutton-content { padding: 4px 9px; }
 </style>

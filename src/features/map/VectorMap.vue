@@ -5,6 +5,7 @@ import type { GeoPhoto } from '../../lib/logic.ts'
 import type { MapStyle } from '../../lib/settings.ts'
 import { observeThumb } from '../../thumbnails.ts'
 import { loadAmap, type Amap, type MapInstance, type Marker, type Position } from './amapVector.ts'
+import { t } from '../../lib/useT.ts'
 
 const props = defineProps<{
   apiKey: string, security: string, points: GeoPhoto[], mapStyle: MapStyle, photoPins: boolean,
@@ -78,7 +79,7 @@ function draw() {
       button.type = 'button'
       button.className = props.photoPins ? 'vector-pin' : 'vector-pin vector-pin-dot'
       button.classList.toggle('selected', cell.photos.some(p => p.id === props.selectedId))
-      button.title = count > 1 ? count + ' 张 · 查看照片' : cell.photos[0].name
+      button.title = count > 1 ? t('vector.pinTitle', { count }) : cell.photos[0].name
       button.setAttribute('aria-label', button.title)
       if (props.photoPins) {
         const img = document.createElement('img')
@@ -106,7 +107,7 @@ function draw() {
     if (markers.length) map.add(markers)
     emit('move', visible)
   } catch {
-    emit('fail', '高德矢量图层初始化失败，已回退到栅格地图。')
+    emit('fail', t('vector.initFailed'))
   }
 }
 function schedule() {
@@ -138,16 +139,16 @@ async function start() {
         }
         schedule()
       } catch {
-        emit('fail', '高德矢量图层初始化失败，请检查 Key 或使用栅格地图。')
+        emit('fail', t('vector.initFailedKey'))
       }
     }
-    const error = () => emit('fail', '高德矢量地图鉴权或渲染失败，请检查 JS API Key 和安全密钥。')
+    const error = () => emit('fail', t('vector.authFailed'))
     map.on('complete', complete)
     map.on('error', error)
     events.forEach(event => map?.on(event, schedule))
     timeout = window.setTimeout(error, 12000)
   } catch (error) {
-    if (!disposed) emit('fail', error instanceof Error ? error.message : '高德矢量地图加载失败。')
+    if (!disposed) emit('fail', error instanceof Error ? error.message : t('vector.loadFailed'))
   }
 }
 onMounted(() => { void start() })
@@ -159,7 +160,7 @@ watch(() => props.points, () => {
 watch(() => [props.photoPins, props.selectedId], schedule)
 const observer = new ResizeObserver(() => { if (props.active && ready) { map?.resize?.(); schedule() } })
 onMounted(() => { if (host.value) observer.observe(host.value) })
-watch(() => props.mapStyle, () => { try { applyStyle() } catch { emit('fail', '高德图层切换失败。') } })
+watch(() => props.mapStyle, () => { try { applyStyle() } catch { emit('fail', t('vector.styleFailed')) } })
 watch(() => props.location, locate)
 watch(() => props.active, active => {
   if (active) {
@@ -181,5 +182,5 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="host" class="vector-map" role="region" aria-label="高德矢量照片地图"></div>
+  <div ref="host" class="vector-map" role="region" :aria-label="t('vector.aria')"></div>
 </template>

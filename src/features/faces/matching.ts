@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.ts'
 import type { Photo } from '../../curio.ts'
 import type { FaceModelId } from './modelAssets.ts'
 
@@ -97,7 +98,7 @@ export function setModelScan(
     entries.splice(entries.indexOf(staleKey), 1)
   }
   if (entries.length > MAX_MODEL_SCANS || scanByteLength(scan) > MAX_SCAN_BYTES)
-    throw new Error('人脸索引超出 64 KiB，已保留原有索引')
+    throw new Error(t('face.indexTooLarge'))
   return scan
 }
 

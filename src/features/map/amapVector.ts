@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.ts'
 type Position = [number, number] // AMap uses longitude, latitude.
 type Pixel = { getX(): number, getY(): number }
 type Bounds = object
@@ -33,7 +34,7 @@ let loading: { key: string, security: string, promise: Promise<Amap> } | undefin
 export function loadAmap(key: string, security: string): Promise<Amap> {
   if (loading) {
     if (loading.key === key && loading.security === security) return loading.promise
-    return Promise.reject(Error('高德 Key 已变更，请重新打开 DodoPhotos 视图。'))
+    return Promise.reject(Error(t('amap.keyChanged')))
   }
   const scope = window as AmapWindow
   const script = document.createElement('script')
@@ -51,8 +52,8 @@ export function loadAmap(key: string, security: string): Promise<Amap> {
       finish()
       script.remove()
       reject(Error(blocked
-        ? 'Curio 插件安全策略禁止加载高德外部脚本，请使用栅格地图。'
-        : '高德 JS API 加载失败，请检查 Key、网络和 Curio 脚本安全策略。'))
+        ? t('amap.cspBlocked')
+        : t('amap.loadFailed')))
     }
     const timer = window.setTimeout(fail, 12000)
     document.addEventListener('securitypolicyviolation', violation)

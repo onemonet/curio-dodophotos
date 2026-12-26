@@ -1,12 +1,14 @@
 import { ref, type ObjectDirective } from 'vue'
 import { curio, message } from './curio.ts'
+import { LIMITS } from './lib/config.ts'
+import { t } from './lib/i18n.ts'
 
 export const notice = ref('')
 
 export async function openPhoto(id: string) {
   notice.value = ''
   try { await curio.selection.set({ ids: [id] }) } catch { /* selection is optional */ }
-  try { await curio.viewer.open({ id }) } catch (e) { notice.value = '打开失败，' + message(e, 'ui') }
+  try { await curio.viewer.open({ id }) } catch (e) { notice.value = t('thumb.openFailed', { error: message(e, 'ui') }) }
 }
 
 const urls = new Map<string, string>()
@@ -49,7 +51,7 @@ export function resetThumbs() {
 }
 
 function pump() {
-  while (!paused && active < 6 && queue.length) {
+  while (!paused && active < LIMITS.thumbConcurrency && queue.length) {
     const img = queue.shift()!
     if (!img.isConnected || img.src) continue
     active++
@@ -72,10 +74,10 @@ async function load(img: HTMLImageElement, version: number) {
   } catch {
     if (!valid()) return
     try {
-      const { url } = await curio.item.previewUrl({ id, size: 256 })
+      const { url } = await curio.item.previewUrl({ id, size: LIMITS.thumbPreviewSize })
       if (valid()) img.src = url
     } catch (e) {
-      if (valid() && !notice.value) notice.value = '部分预览不可用，' + message(e, 'files.read')
+      if (valid() && !notice.value) notice.value = t('thumb.previewUnavailable', { error: message(e, 'files.read') })
     }
   }
 }

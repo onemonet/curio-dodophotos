@@ -11,7 +11,7 @@ test('按本地日期回退、分组，年月只计已知日期', () => {
   const photos = [{ imported }, { modified, imported }, { fields: { taken_at: '2024-02-29 11:22:33' }, modified }, {}, { imported }]
   assert.deepEqual(photos.map(photoDay), ['2020-10-03', '2022-01-02', '2024-02-29', null, '2020-10-03'])
   assert.deepEqual(groupByDay(photos).map(g => g.items.length), [2, 1, 1, 1])
-  assert.equal(groupByDay(photos).at(-1).day, '未知日期')
+  assert.equal(groupByDay(photos).at(-1).day, '')
   assert.deepEqual(monthChips(photos), [{ym:'2024-02',count:1},{ym:'2022-01',count:1},{ym:'2020-10',count:2}])
 })
 test('那年今日排除当年、未来、无效闰日和相邻日期', () => {
@@ -34,12 +34,12 @@ test('设置默认值、取整、钳制与显式关闭', () => {
   assert.equal(normalizeSettings({amapJsKey:' JS ',amapSecurityCode:' SEC '}).amapJsKey, 'JS')
   assert.equal(normalizeSettings({amapJsKey:' JS ',amapSecurityCode:' SEC '}).amapSecurityCode, 'SEC')
   assert.deepEqual(normalizeSettings({ defaultTab:'x', pageSize:0, mapStyle:'x', extractorEnabled:0 }),
-    {defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
+    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
       amapWebServiceKey:'',amapJsKey:'',amapSecurityCode:'',placeNamesEnabled:false,faceModel:'builtin',faceModelSource:'huggingface',
       faceMinDetection:0.7,faceMaxDistance:0.5,faceMinCount:3})
   assert.deepEqual(normalizeSettings({ amapWebServiceKey:' SERVICE ',placeNamesEnabled:true,
     faceModel:'buffalo_s',faceModelSource:'hfMirror',faceMinDetection:0.33,faceMaxDistance:0.42,faceMinCount:8 }),
-    {defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
+    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
       amapWebServiceKey:'SERVICE',amapJsKey:'',amapSecurityCode:'',placeNamesEnabled:true,faceModel:'buffalo_s',faceModelSource:'hfMirror',
       faceMinDetection:0.33,faceMaxDistance:0.42,faceMinCount:8})
   assert.deepEqual(normalizeSettings({ amapWebServiceKey:'  ',placeNamesEnabled:'true',
@@ -147,4 +147,23 @@ test('justified 行右缘齐平、窄宽有下限、月份标记在行首', () =
   const narrow = buildPhotoTimeline(datedPhotos(photos), 120)
   const first = narrow.rows[0], lastTile = first.tiles.at(-1)
   assert(Math.abs(lastTile.left + lastTile.width - MIN_GALLERY_WIDTH) < 0.001)
+})
+
+import { catalogs, resolveLocale, setHostLanguage, setLanguagePref, t } from '../src/lib/i18n.ts'
+test('i18n 词条完整、占位符一致、语言解析与回退', () => {
+  const zh = Object.keys(catalogs['zh-CN']).sort(), en = Object.keys(catalogs.en).sort()
+  assert.deepEqual(en, zh)
+  for (const key of zh) {
+    const ph = v => [...v.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort()
+    assert.deepEqual(ph(catalogs.en[key]), ph(catalogs['zh-CN'][key]), key)
+    assert.ok(catalogs['zh-CN'][key] && catalogs.en[key], key)
+  }
+  assert.equal(resolveLocale('zh-TW'), 'zh-CN')
+  assert.equal(resolveLocale('en-US'), 'en')
+  assert.equal(resolveLocale('fr'), 'en')
+  setLanguagePref('auto'); setHostLanguage('en-GB')
+  assert.equal(t('tab.timeline'), 'Timeline')
+  setLanguagePref('zh-CN')
+  assert.equal(t('common.photos', { count: 3 }), '3 张')
+  setLanguagePref('auto'); setHostLanguage('zh-CN')
 })

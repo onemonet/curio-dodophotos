@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
+import { t } from '../../lib/useT.ts'
+import Button from 'openvue/button'
 import { searchPlaces, type PlaceSearchResult } from './amap.ts'
 
 const props = defineProps<{ apiKey: string }>()
@@ -10,16 +12,6 @@ const results = ref<PlaceSearchResult[]>([])
 const loading = ref(false)
 const failed = ref(false)
 const hasSearched = ref(false)
-const isChinese = typeof navigator === 'undefined' || navigator.language.toLowerCase().startsWith('zh')
-const labels = computed(() => isChinese ? {
-  input: '搜索地点', placeholder: '输入地点名称', submit: '搜索', searching: '正在搜索…',
-  empty: '没有找到地点，请换个关键词试试。', failed: '地点搜索失败，请检查网络后重试。',
-  noKey: '高德 Web 服务 Key 未配置。',
-} : {
-  input: 'Search places', placeholder: 'Enter a place name', submit: 'Search', searching: 'Searching…',
-  empty: 'No places found. Try another search.', failed: 'Place search failed. Check your connection and try again.',
-  noKey: 'AMap Web service key is not configured.',
-})
 let controller: AbortController | undefined
 let requestId = 0
 
@@ -71,21 +63,19 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="place-search" :aria-label="labels.input">
+  <section class="place-search" :aria-label="t('place.search')">
     <form class="place-search__form" role="search" @submit.prevent="submit">
-      <label class="place-search__label" for="place-search-input">{{ labels.input }}</label>
-      <input id="place-search-input" v-model="keyword" type="search" autocomplete="off" maxlength="120"
-        :placeholder="labels.placeholder" :aria-label="labels.input" :disabled="!apiKey.trim()"
+      <label class="place-search__label" for="place-search-input">{{ t('place.search') }}</label>
+      <input id="place-search-input" class="ui-input" v-model="keyword" type="search" autocomplete="off" maxlength="120"
+        :placeholder="t('place.placeholder')" :aria-label="t('place.search')" :disabled="!apiKey.trim()"
         @keydown.stop>
-      <button class="place-search__submit" type="submit" :disabled="loading || !keyword.trim() || !apiKey.trim()">
-        {{ loading ? labels.searching : labels.submit }}
-      </button>
+      <Button type="submit" size="small" :label="t(loading ? 'place.searching' : 'place.submit')" :disabled="loading || !keyword.trim() || !apiKey.trim()" />
     </form>
-    <p v-if="!apiKey.trim()" class="place-search__message" role="status">{{ labels.noKey }}</p>
-    <div v-else-if="loading" class="place-search__message" role="status" aria-live="polite">{{ labels.searching }}</div>
-    <p v-else-if="failed" class="place-search__message place-search__message--error" role="alert">{{ labels.failed }}</p>
-    <p v-else-if="hasSearched && !results.length" class="place-search__message" role="status">{{ labels.empty }}</p>
-    <ul v-else-if="results.length" class="place-search__results" :aria-label="isChinese ? `“${submitted}”的搜索结果` : `Results for “${submitted}”`">
+    <p v-if="!apiKey.trim()" class="place-search__message ui-note" role="status">{{ t('place.noKey') }}</p>
+    <div v-else-if="loading" class="place-search__message ui-note" role="status" aria-live="polite">{{ t('place.searching') }}</div>
+    <p v-else-if="failed" class="place-search__message ui-error" role="alert">{{ t('place.failed') }}</p>
+    <p v-else-if="hasSearched && !results.length" class="place-search__message ui-note" role="status">{{ t('place.empty') }}</p>
+    <ul v-else-if="results.length" class="place-search__results" :aria-label="t('place.results', { query: submitted })">
       <li v-for="place in results" :key="place.id">
         <button class="place-search__result" type="button" @click="locate(place)">
           <span class="place-search__name">{{ place.name }}</span>
@@ -102,15 +92,7 @@ onUnmounted(() => {
 .place-search { min-width: 0; color: var(--text); }
 .place-search__form { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .place-search__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.place-search input { flex: 1; min-width: 0; height: 34px; padding: 5px 9px; color: var(--text); background: var(--input);
-  border: 1px solid var(--input-border); border-radius: var(--radius); font: inherit; }
-.place-search input::placeholder { color: var(--text-muted); }
-.place-search__submit { flex: none; min-height: 34px; padding: 5px 11px; color: var(--accent-text); background: var(--accent);
-  border: 1px solid transparent; border-radius: var(--radius); font: inherit; }
-.place-search__submit:hover:not(:disabled) { background: var(--accent-hover); }
-.place-search__submit:disabled { opacity: .62; }
-.place-search__message { margin: 7px 0 0; color: var(--text-muted); font-size: .92rem; }
-.place-search__message--error { color: var(--danger); }
+.place-search__message { margin: 7px 0 0; }
 .place-search__results { display: grid; gap: 4px; max-height: min(40vh, 300px); overflow: auto; margin: 7px 0 0; padding: 0; list-style: none; }
 .place-search__result { display: grid; width: 100%; gap: 1px; padding: 7px 9px; text-align: left; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-subtle); border-radius: var(--radius); font: inherit; }
@@ -119,6 +101,5 @@ onUnmounted(() => {
 .place-search__detail { color: var(--text-muted); font-size: .9rem; overflow-wrap: anywhere; }
 @media (max-width: 420px) {
   .place-search__form { gap: 5px; }
-  .place-search__submit { padding-inline: 8px; }
-}
+  }
 </style>

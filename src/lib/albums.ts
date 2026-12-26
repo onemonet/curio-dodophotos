@@ -1,6 +1,7 @@
+import { locale, t } from './i18n.ts'
 type Folder = Pick<Curio.Folder, 'id' | 'uid' | 'name' | 'parentId'>
 export type Album = { key: string, label: string, query: string }
-export const all: Album = { key: '', label: '全库', query: 'kind = image' }
+export const all: Album = { key: '', get label() { return t('album.all') }, query: 'kind = image' }
 
 export function albumOptions(folders: Folder[], locations: Pick<Curio.Location, 'name' | 'id' | 'online'>[]) {
   const byId = new Map(folders.map(f => [f.id, f]))
@@ -16,9 +17,9 @@ export function albumOptions(folders: Folder[], locations: Pick<Curio.Location, 
       parent = next.parentId
     }
     return { key: 'folder:' + f.uid, label: path.join(' / '), query: 'kind = image AND folder IN (' + f.id + ')' }
-  }).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'))
+  }).sort((a, b) => a.label.localeCompare(b.label, locale.value))
   for (const loc of locations) options.push({
-    key: 'root:' + loc.id, label: '位置 · ' + loc.name + (loc.online ? '' : '（离线）'),
+    key: 'root:' + loc.id, label: t('album.location', { name: loc.name }) + (loc.online ? '' : t('album.offline')),
     query: 'kind = image AND root = ' + loc.id,
   })
   return [all, ...options]

@@ -15,6 +15,10 @@ import PlaceName from './features/places/PlaceName.vue'
 import DateRange from './features/map/DateRange.vue'
 import type { DateSpan } from './lib/timeRange.ts'
 import VectorMap from './features/map/VectorMap.vue'
+import { LIMITS } from './lib/config.ts'
+import { t } from './lib/useT.ts'
+import FilterChip from './ui/FilterChip.vue'
+import IconButton from './ui/IconButton.vue'
 
 const props = defineProps<{
   list: ReturnType<typeof photoList>, active: boolean, settings: Settings,
@@ -82,7 +86,7 @@ let lastLocation: typeof props.location
 
 function moved(points: GeoPhoto[]) {
   clearTimeout(timer)
-  timer = window.setTimeout(() => { strip.value = points.slice(0, 60) }, 150)
+  timer = window.setTimeout(() => { strip.value = points.slice(0, LIMITS.filmstripMax) }, 150)
 }
 function focusPhoto(photo: GeoPhoto) {
   selected.value = photo
@@ -183,61 +187,35 @@ onUnmounted(() => {
 <template>
   <div class="map-tools">
     <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
-    <select v-model="style" class="map-style" aria-label="当前底图" title="当前底图（默认在设置中选择）">
-      <option value="road">高德 · 道路</option><option value="satellite">高德 · 卫星</option>
-      <option value="road-labels-off">高德 · 无标注</option><option value="offline">离线 · 无底图</option>
+    <select v-model="style" class="map-style" :aria-label="t('map.styleAria')" :title="t('map.styleTitle')">
+      <option value="road">{{ t('map.styleRoad') }}</option><option value="satellite">{{ t('map.styleSatellite') }}</option>
+      <option value="road-labels-off">{{ t('map.styleNoLabels') }}</option><option value="offline">{{ t('map.styleOffline') }}</option>
     </select>
     <div class="filter-chips" @keydown.esc="openChip = ''">
-      <span class="chip-wrap">
-        <button type="button" class="chip" :class="{active: yearSel.length}" aria-haspopup="true"
-          :aria-expanded="openChip === 'year'" @click="openChip = openChip === 'year' ? '' : 'year'">
-          <Glyph name="calendar-event" />年份<template v-if="yearSel.length"> · {{ yearSel.length }}</template>
-        </button>
-        <span v-if="openChip === 'year'" class="chip-pop" role="group" aria-label="筛选年份">
-          <label v-for="y in years" :key="y.value">
-            <input type="checkbox" :checked="yearSel.includes(y.value)" @change="toggle('year', y.value)">
-            {{ y.value }}<small>{{ y.count }}</small>
-          </label>
-        </span>
-      </span>
-      <span class="chip active" title="地图只显示带 GPS 坐标的照片"><Glyph name="map-pin" />GPS</span>
-      <span class="chip-wrap">
-        <button type="button" class="chip" :class="{active: cameraSel.length}" aria-haspopup="true"
-          :aria-expanded="openChip === 'camera'" aria-label="筛选相机"
-          @click="openChip = openChip === 'camera' ? '' : 'camera'">
-          <Glyph name="camera" />相机<template v-if="cameraSel.length"> · {{ cameraSel.length }}</template>
-        </button>
-        <span v-if="openChip === 'camera'" class="chip-pop" role="group" aria-label="筛选相机选项">
-          <label v-for="c in cameras" :key="c.value">
-            <input type="checkbox" :checked="cameraSel.includes(c.value)" @change="toggle('camera', c.value)">
-            {{ c.value }}<small>{{ c.count }}</small>
-          </label>
-        </span>
-      </span>
-      <span class="chip-wrap">
-        <button type="button" class="chip" :class="{active: lensSel.length}" aria-haspopup="true"
-          :aria-expanded="openChip === 'lens'" aria-label="筛选镜头"
-          @click="openChip = openChip === 'lens' ? '' : 'lens'">
-          <Glyph name="aperture" />镜头<template v-if="lensSel.length"> · {{ lensSel.length }}</template>
-        </button>
-        <span v-if="openChip === 'lens'" class="chip-pop" role="group" aria-label="筛选镜头选项">
-          <input v-model="lensQuery" class="chip-search" type="search" placeholder="搜索选项" aria-label="搜索镜头">
-          <label v-for="l in shownLenses" :key="l.value">
-            <input type="checkbox" :checked="lensSel.includes(l.value)" @change="toggle('lens', l.value)">
-            {{ l.value }}<small>{{ l.count }}</small>
-          </label>
-          <span v-if="!shownLenses.length" class="chip-empty">{{ lenses.length ? '没有匹配的镜头' : '暂无镜头信息，请在设置 › 字段启用 lens 索引并重扫' }}</span>
-        </span>
-      </span>
+      <FilterChip icon="calendar-event" :label="t('map.year')" :count="yearSel.length"
+        :open="openChip === 'year'" :options="years" :selected="yearSel"
+        :chip-label="t('map.filterYear')" :options-label="t('map.filterYear')"
+        @toggle-open="openChip = openChip === 'year' ? '' : 'year'" @toggle="toggle('year', $event)" />
+      <span class="chip active" :title="t('map.gpsTitle')"><Glyph name="map-pin" />GPS</span>
+      <FilterChip icon="camera" :label="t('map.camera')" :count="cameraSel.length"
+        :open="openChip === 'camera'" :options="cameras" :selected="cameraSel"
+        :chip-label="t('map.filterCamera')" :options-label="t('map.filterCameraOptions')"
+        @toggle-open="openChip = openChip === 'camera' ? '' : 'camera'" @toggle="toggle('camera', $event)" />
+      <FilterChip v-model:query="lensQuery" icon="aperture" :label="t('map.lens')" :count="lensSel.length"
+        :open="openChip === 'lens'" :options="shownLenses" :selected="lensSel" searchable
+        :chip-label="t('map.filterLens')" :options-label="t('map.filterLensOptions')"
+        :search-placeholder="t('map.searchOptions')" :search-label="t('map.searchLens')"
+        :empty-text="t(lenses.length ? 'map.noLensMatch' : 'map.noLens')"
+        @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" />
       <button type="button" class="chip" :class="{active: range}" @click="timeSignal++">
-        <Glyph name="clock" />时间<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
+        <Glyph name="clock" />{{ t('map.time') }}<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
       </button>
-      <Button v-if="filtering" label="清除筛选" variant="text" size="small" @click="resetFilters" />
+      <Button v-if="filtering" :label="t('map.clearFilters')" variant="text" size="small" @click="resetFilters" />
     </div>
   </div>
   <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
-    {{ vectorError }} 已回退到栅格地图。
-    <button type="button" @click="vectorError = ''">重试矢量图</button>
+    {{ t('map.vectorFallback', { error: vectorError }) }}
+    <button type="button" @click="vectorError = ''">{{ t('map.retryVector') }}</button>
   </div>
   <div class="map-stage">
     <div class="map-canvas-pane">
@@ -248,47 +226,47 @@ onUnmounted(() => {
           :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
           :active="active" :location="location" :selected-id="selected?.id" @fail="vectorError = $event"
           @move="moved" @pick="showPhotos" />
-        <canvas v-else ref="canvas" aria-label="照片地图，可拖动平移、滚轮缩放"></canvas>
+        <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
         <div v-if="settings.photoPins && !vector" class="map-pins">
           <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
             :class="{selected: selected && pin.points.some(p => p.id === selected?.id)}"
             :style="{ left: pin.x + 'px', top: pin.y + 'px' }"
-            :title="pin.points.length > 1 ? pin.points.length + ' 张 · 查看照片' : pin.points[0].name"
-            :aria-label="pin.points.length > 1 ? '查看地点的 ' + pin.points.length + ' 张照片' : pin.points[0].name"
+            :title="pin.points.length > 1 ? t('map.pinTitle', { count: pin.points.length }) : pin.points[0].name"
+            :aria-label="pin.points.length > 1 ? t('map.pinAria', { count: pin.points.length }) : pin.points[0].name"
             @click="map?.pick(pin)" @wheel.prevent="map?.zoomBy($event.deltaY < 0 ? 1 : -1, pin.x, pin.y)">
             <img v-thumb :data-id="pin.points[0].id" alt="" />
             <b v-if="pin.points.length > 1">{{ pin.points.length }}</b>
           </button>
         </div>
         <div class="map-note">
-          <template v-if="filtering">筛选后 {{ filtered.length }} 张</template>
-          <template v-else-if="list.photos.length">{{ list.photos.length }} 张带坐标的照片 · 点击标记查看照片</template>
-          <template v-else>{{ gpsHint }}</template>
-          <span v-if="list.total > list.offset">（共 {{ list.total }} 张，仅显示前 {{ list.offset }} 张）</span>
+          <template v-if="filtering">{{ t('map.filtered', { count: filtered.length }) }}</template>
+          <template v-else-if="list.photos.length">{{ t('map.status', { count: list.photos.length }) }}</template>
+          <template v-else>{{ gpsHint() }}</template>
+          <span v-if="list.total > list.offset">{{ t('map.truncated', { total: list.total, shown: list.offset }) }}</span>
         </div>
         <div class="map-zoom">
-          <Button size="small" aria-label="放大地图" @click="zoomBy(1)"><Glyph name="zoom-in" /></Button>
-          <Button size="small" aria-label="缩小地图" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>
+          <Button size="small" :aria-label="t('map.zoomIn')" @click="zoomBy(1)"><Glyph name="zoom-in" /></Button>
+          <Button size="small" :aria-label="t('map.zoomOut')" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>
         </div>
-        <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />显示全部</Button>
+        <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />{{ t('map.fitAll') }}</Button>
         <DateRange v-model="range" :photos="dated" :count="filtered.length" :open-signal="timeSignal" />
       </div>
-      <div v-show="active && strip.length && !focusPhotos.length" class="filmstrip" aria-label="当前视野内的照片">
+      <div v-show="active && strip.length && !focusPhotos.length" class="filmstrip" :aria-label="t('map.filmstrip')">
         <PhotoCell v-for="p in strip.slice(0, 40)" :key="p.id" :photo="p" />
       </div>
     </div>
-    <aside v-if="focusPhotos.length" class="map-detail" aria-label="地图照片预览" @keydown.esc.stop.prevent="closePreview">
+    <aside v-if="focusPhotos.length" class="map-detail" :aria-label="t('map.previewAria')" @keydown.esc.stop.prevent="closePreview">
       <header>
         <Glyph name="photo" />
         <div>
-          <strong>{{ focusPhotos.length }} 个项目</strong>
+          <strong>{{ t('map.items', { count: focusPhotos.length }) }}</strong>
           <small v-if="settings.placeNamesEnabled && settings.amapWebServiceKey && address">
             <PlaceName :api-key="settings.amapWebServiceKey" :lat="address.lat" :lon="address.lon" />
           </small>
           <small v-else-if="address">{{ address.lat.toFixed(5) }}, {{ address.lon.toFixed(5) }}</small>
         </div>
-        <button v-if="focusPhotos.length > 1" type="button" aria-label="放大此组" title="放大此组" @click="zoomGroup"><Glyph name="focus-2" /></button>
-        <button type="button" aria-label="关闭预览" title="关闭预览" @click="closePreview"><Glyph name="x" /></button>
+        <IconButton v-if="focusPhotos.length > 1" icon="focus-2" :label="t('map.zoomGroup')" @click="zoomGroup" />
+        <IconButton icon="x" :label="t('map.closePreview')" @click="closePreview" />
       </header>
       <Timeline :group="focusPhotos" :active="active" :selected-id="selected?.id" @locate="focusPhoto" />
     </aside>

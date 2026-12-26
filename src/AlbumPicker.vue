@@ -2,8 +2,11 @@
 import { onUnmounted, ref } from 'vue'
 import { curio, message } from './curio.ts'
 import { all, albumOptions, type Album } from './lib/albums.ts'
+import { ALBUM_CHANNEL, ALBUM_STATE_KEY } from './lib/config.ts'
+import { subscribeLocale } from './lib/i18n.ts'
+import { t } from './lib/useT.ts'
 const emit = defineEmits<{ change: [album: Album | undefined] }>()
-const key = 'album.v1'
+const key = ALBUM_STATE_KEY
 const options = ref([all])
 const selected = ref('')
 const error = ref('')
@@ -15,7 +18,7 @@ let initialized = false
 function apply(value: string) {
   const album = options.value.find(a => a.key === value)
   selected.value = value
-  if (!album) error.value = '原相册不可用，请重新选择。'
+  if (!album) error.value = t('album.unavailable')
   if (!initialized || current?.key !== album?.key || current?.query !== album?.query) {
     initialized = true
     current = album
@@ -37,7 +40,7 @@ async function reload() {
     apply(state.value == null ? '' : String(state.value))
   } catch (e) {
     if (id !== revision) return
-    error.value = '读取相册失败，' + message(e)
+    error.value = t('album.readFailed', { error: message(e) })
     emit('change', undefined)
     initialized = false
   } finally {
@@ -56,25 +59,26 @@ async function save(event: Event) {
     channel?.postMessage('reload')
   } catch (e) {
     input.value = selected.value
-    error.value = '相册保存失败，' + message(e)
+    error.value = t('album.saveFailed', { error: message(e) })
   } finally { busy.value = false }
 }
 try {
-  channel = new BroadcastChannel('net.onemo.dodophotos.album')
+  channel = new BroadcastChannel(ALBUM_CHANNEL)
   channel.onmessage = () => { if (!busy.value) void reload() }
 } catch { /* opaque origins reload on show */ }
 const show = curio.on('plugin.show', () => { if (!busy.value) void reload() })
-onUnmounted(() => { revision++; show.close(); channel?.close() })
+const offLocale = subscribeLocale(() => { if (!busy.value) void reload() })
+onUnmounted(() => { revision++; show.close(); offLocale(); channel?.close() })
 void reload()
 </script>
 
 <template>
   <span class="album-choice">
-    <select :value="selected" aria-label="相册文件夹" title="相册文件夹（包含子文件夹）" :disabled="busy" @change="save">
-      <option v-if="!options.some(o => o.key === selected)" :value="selected">原相册不可用</option>
+    <select :value="selected" :aria-label="t('album.folder')" :title="t('album.folderTitle')" :disabled="busy" @change="save">
+      <option v-if="!options.some(o => o.key === selected)" :value="selected">{{ t('album.unavailableOption') }}</option>
       <option v-for="o in options" :key="o.key" :value="o.key">{{ o.label }}</option>
     </select>
-    <button v-if="error" type="button" class="picker-error" @click="reload">{{ error }} 重试</button>
+    <button v-if="error" type="button" class="picker-error" @click="reload">{{ error }} {{ t('common.retry') }}</button>
   </span>
 </template>
 

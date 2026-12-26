@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.ts'
 import { wgs84ToGcj02 } from '../../lib/gcj02.ts'
 
 const SEARCH_URL = 'https://restapi.amap.com/v3/assistant/inputtips'
@@ -89,7 +90,7 @@ export async function searchPlaces(keyword: string, apiKey: string, options: Req
     return normalizeTips(data.tips)
   } catch {
     if (options.signal?.aborted) throw aborted()
-    throw new Error('地点搜索失败，请检查网络或高德 Web 服务 Key。')
+    throw new Error(t('place.searchFailed'))
   }
 }
 
@@ -179,7 +180,7 @@ function requestReverse(lat: number, lon: number, key: string, options: RequestO
       return name
     })().catch(error => {
       if (controller.signal.aborted) throw aborted()
-      throw new Error('地点名称解析失败。')
+      throw new Error(t('place.geocodeFailed'))
     }).finally(() => {
       if (reversePending.get(cacheKey) === entry) reversePending.delete(cacheKey)
     })

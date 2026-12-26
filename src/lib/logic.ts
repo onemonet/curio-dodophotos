@@ -1,4 +1,5 @@
 import type { Facets, Photo } from '../curio.ts'
+import { UNKNOWN_DAY } from './config.ts'
 
 export type GeoPhoto = Photo & { fields: { gps_lat: number, gps_lon: number } }
 
@@ -17,7 +18,7 @@ export function photoDay(photo: Photo) {
 export function groupByDay(photos: Photo[]) {
   const groups = new Map<string, Photo[]>();
   for (const photo of photos) {
-    const day = photoDay(photo) || '未知日期';
+    const day = photoDay(photo) || UNKNOWN_DAY;
     if (!groups.has(day)) groups.set(day, []);
     groups.get(day)!.push(photo);
   }

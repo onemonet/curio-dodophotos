@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.ts'
 import {
   DEFAULT_FACE_MODEL,
   DEFAULT_FACE_MODEL_DOWNLOAD_SOURCE,
@@ -40,7 +41,7 @@ export function faceModelFileUrl(source: FaceModelDownloadSource, model: Exclude
 }
 
 function database(): Promise<IDBDatabase> {
-  if (typeof indexedDB === 'undefined') return Promise.reject(new Error('当前环境不支持模型缓存。'))
+  if (typeof indexedDB === 'undefined') return Promise.reject(new Error(t('assets.noCache')))
   const factory = indexedDB
   const existing = dbPromises.get(factory)
   if (existing) return existing
@@ -51,8 +52,8 @@ function database(): Promise<IDBDatabase> {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME)
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('无法打开模型缓存。'))
-    request.onblocked = () => reject(new Error('模型缓存被其他窗口占用。'))
+    request.onerror = () => reject(request.error ?? new Error(t('assets.openFailed')))
+    request.onblocked = () => reject(new Error(t('assets.cacheBusy')))
   })).catch(error => {
     if (dbPromises.get(factory) === pending) dbPromises.delete(factory)
     throw error
@@ -69,7 +70,7 @@ function cachedAsset(model: Exclude<FaceModelId, 'builtin'>, part: FaceModelFile
   return database().then(db => new Promise<ArrayBuffer | null>((resolve, reject) => {
     const request = db.transaction(STORE_NAME, mode).objectStore(STORE_NAME).get(assetKey(model, part))
     request.onsuccess = () => resolve(request.result instanceof ArrayBuffer ? request.result : null)
-    request.onerror = () => reject(request.error ?? new Error('读取模型缓存失败。'))
+    request.onerror = () => reject(request.error ?? new Error(t('assets.readFailed')))
   }))
 }
 
@@ -79,8 +80,8 @@ async function removeCachedFaceModel(model: Exclude<FaceModelId, 'builtin'>, par
     const tx = db.transaction(STORE_NAME, 'readwrite')
     tx.objectStore(STORE_NAME).delete(assetKey(model, part))
     tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error ?? new Error('删除损坏的模型缓存失败。'))
-    tx.onabort = () => reject(tx.error ?? new Error('删除损坏的模型缓存失败。'))
+    tx.onerror = () => reject(tx.error ?? new Error(t('assets.deleteFailed')))
+    tx.onabort = () => reject(tx.error ?? new Error(t('assets.deleteFailed')))
   })
 }
 
@@ -90,13 +91,13 @@ async function saveCachedFaceModel(model: Exclude<FaceModelId, 'builtin'>, part:
     const tx = db.transaction(STORE_NAME, 'readwrite')
     tx.objectStore(STORE_NAME).put(bytes, assetKey(model, part))
     tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error ?? new Error('保存已校验模型缓存失败。'))
-    tx.onabort = () => reject(tx.error ?? new Error('保存已校验模型缓存失败。'))
+    tx.onerror = () => reject(tx.error ?? new Error(t('assets.saveFailed')))
+    tx.onabort = () => reject(tx.error ?? new Error(t('assets.saveFailed')))
   })
 }
 
 async function sha256(bytes: ArrayBuffer | Uint8Array) {
-  if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error('当前环境不支持 SHA-256 模型校验。')
+  if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error(t('assets.noCrypto'))
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   const copy = new Uint8Array(view.byteLength)
   copy.set(view)
@@ -105,19 +106,19 @@ async function sha256(bytes: ArrayBuffer | Uint8Array) {
 }
 
 function abort(signal: AbortSignal) {
-  if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException('模型操作已取消。', 'AbortError')
+  if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException(t('assets.cancelled'), 'AbortError')
 }
 
 async function readResponse(response: Response, expectedSize: number, signal: AbortSignal, onBytes?: (loaded: number) => void) {
   const contentLength = Number(response.headers.get('content-length'))
   if (Number.isFinite(contentLength) && contentLength > 0 && contentLength !== expectedSize)
-    throw new Error(`模型大小校验失败：声明 ${contentLength} 字节，预期 ${expectedSize} 字节。`)
+    throw new Error(t('assets.sizeDeclared', { actual: contentLength, expected: expectedSize }))
 
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer())
     abort(signal)
     if (bytes.byteLength !== expectedSize)
-      throw new Error(`模型大小校验失败：收到 ${bytes.byteLength} 字节，预期 ${expectedSize} 字节。`)
+      throw new Error(t('assets.sizeReceived', { actual: bytes.byteLength, expected: expectedSize }))
     onBytes?.(bytes.byteLength)
     return bytes
   }
@@ -131,7 +132,7 @@ async function readResponse(response: Response, expectedSize: number, signal: Ab
       const { done, value } = await reader.read()
       if (done) break
       if (loaded + value.byteLength > expectedSize)
-        throw new Error(`模型大小校验失败：文件大于预期的 ${expectedSize} 字节。`)
+        throw new Error(t('assets.sizeTooLarge', { expected: expectedSize }))
       bytes.set(value, loaded)
       loaded += value.byteLength
       onBytes?.(loaded)
@@ -144,7 +145,7 @@ async function readResponse(response: Response, expectedSize: number, signal: Ab
   }
   abort(signal)
   if (loaded !== expectedSize)
-    throw new Error(`模型大小校验失败：收到 ${loaded} 字节，预期 ${expectedSize} 字节。`)
+    throw new Error(t('assets.sizeReceived', { actual: loaded, expected: expectedSize }))
   return bytes
 }
 
@@ -152,10 +153,10 @@ async function fetchVerified(url: string, part: FaceModelFile, model: FaceModelI
   abort(signal)
   const asset = definition(model, part)
   const response = await fetch(url, { signal, cache: 'force-cache', credentials: 'omit' })
-  if (!response.ok) throw new Error(`模型下载失败（HTTP ${response.status}）。`)
+  if (!response.ok) throw new Error(t('assets.downloadHttp', { status: response.status }))
   const bytes = await readResponse(response, asset.size, signal, onProgress)
   if (await sha256(bytes) !== asset.sha256)
-    throw new Error(`模型 SHA-256 校验失败：${model} ${part}。`)
+    throw new Error(t('assets.hashFailed', { model, part }))
   abort(signal)
   return bytes
 }
@@ -198,11 +199,11 @@ export async function loadFaceModel(model: FaceModelId, part: FaceModelFile, sig
 
   const cached = await cachedAsset(model, part, 'readonly')
   abort(signal)
-  if (!cached) throw new Error(`模型 ${model} 尚未下载，请在模型选择中手动下载。`)
+  if (!cached) throw new Error(t('assets.notDownloaded', { model }))
   const asset = definition(model, part)
   if (cached.byteLength !== asset.size || await sha256(cached) !== asset.sha256) {
     await removeCachedFaceModel(model, part)
-    throw new Error(`缓存模型校验失败，已删除损坏文件：${model} ${part}。请重新下载。`)
+    throw new Error(t('assets.corrupt', { model, part }))
   }
   abort(signal)
   return new Uint8Array(cached)
@@ -239,10 +240,10 @@ async function download(model: Exclude<FaceModelId, 'builtin'>, source: FaceMode
 }
 
 export function downloadFaceModel(model: FaceModelId, source: FaceModelDownloadSource, onProgress: (progress: FaceModelDownloadProgress) => void, signal = new AbortController().signal): Promise<void> {
-  if (model === 'builtin') return Promise.reject(new Error('内置 YuNet + SFace 已随插件提供，无需下载。'))
+  if (model === 'builtin') return Promise.reject(new Error(t('assets.builtinNoDownload')))
   const existing = activeDownloads.get(model)
   if (existing && !existing.signal?.aborted) {
-    if (existing.source !== source) return Promise.reject(new Error('该模型正在使用另一个下载源下载。'))
+    if (existing.source !== source) return Promise.reject(new Error(t('assets.otherSource')))
     return existing.promise
   }
   if (existing) activeDownloads.delete(model)

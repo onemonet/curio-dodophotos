@@ -2,6 +2,8 @@ import { shallowReactive } from 'vue'
 import { curio, message, type Photo, type Query } from './curio.ts'
 import type { TabName } from './lib/settings.ts'
 import { hasGps } from './lib/logic.ts'
+import { LIMITS } from './lib/config.ts'
+import { t } from './lib/i18n.ts'
 
 export function photoList() {
   return shallowReactive({
@@ -10,9 +12,9 @@ export function photoList() {
   })
 }
 
-export const indexHint = '拍摄时间字段尚未索引，已按文件日期排序（设置 › 字段 中启用并扫描）'
-export const gpsHint = '还没有带 GPS 坐标的照片。请在设置 › 字段中启用 gps_lat 索引并完成扫描。'
-const cap = 5000
+export const indexHint = () => t('photos.indexHint')
+export const gpsHint = () => t('photos.gpsHint')
+const cap = LIMITS.sampleCap
 
 export async function loadPhotos(list: ReturnType<typeof photoList>, tab: TabName, search: string,
   pageSize: number, scope: string, stale: () => boolean) {
@@ -29,7 +31,7 @@ export async function loadPhotos(list: ReturnType<typeof photoList>, tab: TabNam
     do {
       const params: Query = {
         query: fallback ? scope : query, sort: fallback ? 'modified' : 'field:taken_at',
-        descending: true, offset, limit: tab === 'timeline' ? pageSize : tab === 'people' ? 500 : Math.min(1000, cap - offset),
+        descending: true, offset, limit: tab === 'timeline' ? pageSize : tab === 'people' ? LIMITS.peoplePage : Math.min(LIMITS.queryPage, cap - offset),
       }
       let page
       try {
@@ -43,12 +45,12 @@ export async function loadPhotos(list: ReturnType<typeof photoList>, tab: TabNam
       list.total = page.total
       if (!page.items.length) break
       offset += page.items.length
-      for (let i = 0; i < page.items.length; i += 250) {
-        const chunk = page.items.slice(i, i + 250)
+      for (let i = 0; i < page.items.length; i += LIMITS.getManyChunk) {
+        const chunk = page.items.slice(i, i + LIMITS.getManyChunk)
         try {
           photos.push(...await curio.item.getMany({ ids: chunk.map(it => it.id) }))
         } catch (e) {
-          list.warning = '部分照片缺少字段，' + message(e, 'metadata.read')
+          list.warning = t('photos.partialFields', { error: message(e, 'metadata.read') })
           photos.push(...chunk.map(item => ({ ...item, fields: {} })))
         }
         if (stale()) return
@@ -64,7 +66,7 @@ export async function loadPhotos(list: ReturnType<typeof photoList>, tab: TabNam
   } catch (e) {
     if (tab !== 'timeline' && tab !== 'people') list.offset = 0
     list.error = message(e, 'metadata.read') +
-      (tab === 'map' ? '。请在设置 › 字段中确认 gps_lat、taken_at 索引已启用并扫描。' : '')
+      (tab === 'map' ? t('photos.mapIndexHint') : '')
   } finally {
     list.loading = false
   }

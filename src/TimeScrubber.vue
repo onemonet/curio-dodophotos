@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { rowAt, type Layout, type Mark } from './lib/photoTimeline.ts'
+import { UNKNOWN_DAY } from './lib/config.ts'
+import { t } from './lib/useT.ts'
 
 const props = defineProps<{ layout: Layout, top: number, height: number, max: number }>()
 const emit = defineEmits<{ seek: [top: number] }>()
@@ -15,7 +17,7 @@ const current = computed(() => {
   return props.layout.rows[rowAt(props.layout, pos)]?.month || ''
 })
 function label(month: string) {
-  return /^\d{4}-\d{2}$/.test(month) ? month.slice(0,4) + '年' + Number(month.slice(5)) + '月' : '未知日期'
+  return /^\d{4}-\d{2}$/.test(month) ? t('scrubber.month', { year: month.slice(0,4), month: Number(month.slice(5)) }) : t('common.unknownDate')
 }
 function spaced(marks: Mark[], spacing: number) {
   let last = -Infinity
@@ -88,7 +90,7 @@ function wheel(e: WheelEvent) {
 </script>
 
 <template>
-  <div class="map-timeline-track" role="slider" tabindex="0" aria-label="照片时间线"
+  <div class="map-timeline-track" role="slider" tabindex="0" :aria-label="t('scrubber.aria')"
     aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"
     :aria-valuenow="Math.round(progress * 100)" :aria-valuetext="label(current)"
     @wheel="wheel" @keydown="keyboard" @pointerdown.prevent="down" @pointermove="move" @pointerup="up"
@@ -100,7 +102,7 @@ function wheel(e: WheelEvent) {
       :class="{active:current.startsWith(y.key)}" :data-offset="y.top"
       :style="{top:y.y+'px',transform:edge(y)}" 
       @pointerenter="hover = {month:layout.rows[rowAt(layout,y.top)].month, ratio:(max||layout.height)?y.top/(max||layout.height):0}"
-      @click="emit('seek', y.top)">{{ y.key === '未知日期' ? '未知' : y.key }}</button>
+      @click="emit('seek', y.top)">{{ y.key === UNKNOWN_DAY ? t('common.unknown') : y.key }}</button>
     <span aria-hidden="true" class="time-progress" :style="{top:pixel(progress)+'px'}" />
     <span v-if="tooltip" class="time-tip" role="status" :style="{top:pixel(tooltip.ratio)+'px'}">{{ label(tooltip.month) }}</span>
   </div>

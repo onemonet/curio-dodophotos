@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { GeoPhoto } from '../../lib/logic.ts'
 import { clamp, dateOf, dayNumber, histogram, timeIndex, zoomDays, type DateSpan, type WindowDays } from '../../lib/timeRange.ts'
 import Glyph from '../../Glyph.vue'
+import { t } from '../../lib/useT.ts'
 
 const props = defineProps<{photos: GeoPhoto[], count: number, openSignal?: number}>()
 const range = defineModel<DateSpan>()
@@ -76,18 +77,18 @@ function close() { pinned.value = hover.value = false; cancel() }
 <template>
   <div v-if="full && chart && (full.days.length > 1 || range)" class="date-zone"
     @mouseenter="show" @mouseleave="hide" @keydown.esc.stop.prevent="close">
-    <button class="date-handle" type="button" aria-label="地图时间线" :title="range ? '已按日期筛选' : '展开地图时间线'"
+    <button class="date-handle" type="button" :aria-label="t('dateRange.aria')" :title="t(range ? 'dateRange.filtered' : 'dateRange.expand')"
       :class="{filtered:range}" :aria-expanded="expanded" @click="pinned = !pinned" @focusin="hover = true">
       <span v-if="range">{{ range.start }} — {{ range.end }}</span>
     </button>
-    <section v-show="expanded" class="date-pop" aria-label="拍摄日期范围" @focusin="pinned = true">
+    <section v-show="expanded" class="date-pop ui-popover" :aria-label="t('dateRange.rangeAria')" @focusin="pinned = true">
       <header>
-        <span class="date-title"><Glyph name="clock" />时间线</span>
-        <small>{{ count }}/{{ photos.length }} 张照片 · 滚轮缩放时间轴</small>
-        <button type="button" aria-label="清除时间筛选" title="清除时间筛选" :disabled="!range"
+        <span class="date-title"><Glyph name="clock" />{{ t('dateRange.title') }}</span>
+        <small>{{ t('dateRange.meta', { count, total: photos.length }) }}</small>
+        <button type="button" :aria-label="t('dateRange.clear')" :title="t('dateRange.clear')" :disabled="!range"
           @click="zoom = range = undefined"><Glyph name="x" /></button>
       </header>
-      <svg class="date-chart" viewBox="0 0 720 92" preserveAspectRatio="none" role="img" aria-label="拖动选择日期，滚轮缩放时间线"
+      <svg class="date-chart" viewBox="0 0 720 92" preserveAspectRatio="none" role="img" :aria-label="t('dateRange.chartAria')"
         @pointerdown.prevent="begin" @pointermove="move" @pointerup="end" @pointercancel="cancel"
         @lostpointercapture="cancel" @wheel.stop.prevent="wheel">
         <rect v-for="(n,i) in chart.bins" :key="i" :x="14+i*(692/72)+.5" :width="692/72-1.6" rx="1"
@@ -101,10 +102,10 @@ function close() { pinned.value = hover.value = false; cancel() }
       </svg>
       <div class="dates">
         <label class="date-box">
-          <input type="date" aria-label="起始日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
+          <input type="date" :aria-label="t('dateRange.start')" :min="dateOf(full.min)" :max="dateOf(full.max)"
             :value="span?.start ?? dateOf(full.min)" @change="apply(($event.target as HTMLInputElement).value, span?.end ?? dateOf(full.max))">
           <span aria-hidden="true">-</span>
-          <input type="date" aria-label="结束日期" :min="dateOf(full.min)" :max="dateOf(full.max)"
+          <input type="date" :aria-label="t('dateRange.end')" :min="dateOf(full.min)" :max="dateOf(full.max)"
             :value="span?.end ?? dateOf(full.max)" @change="apply(span?.start ?? dateOf(full.min), ($event.target as HTMLInputElement).value)">
           <Glyph name="calendar" />
         </label>
@@ -124,8 +125,7 @@ function close() { pinned.value = hover.value = false; cancel() }
 .date-handle:hover::after { background: var(--accent); }
 .date-handle.filtered { width: max-content; font-size: .85rem; background: var(--panel); color: var(--accent); }
 .date-pop { position: absolute; left: 0; right: 0; bottom: 23px; background: color-mix(in srgb, var(--panel) 95%, transparent);
-  color: var(--text); border: 1px solid var(--border); border-radius: calc(12px * var(--r,1));
-  padding: 8px 12px; box-shadow: var(--shadow, 0 12px 32px rgb(0 0 0 / .22)); backdrop-filter: blur(8px); }
+  color: var(--text); padding: 8px 12px; backdrop-filter: blur(8px); }
 .date-pop header, .dates { display: flex; align-items: center; gap: 6px; }
 .date-title { display: flex; align-items: center; gap: 6px; font-weight: 550; font-size: .86rem; }
 .date-pop header { font-size: .82rem; color: var(--text-muted); }

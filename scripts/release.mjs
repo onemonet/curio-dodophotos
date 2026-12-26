@@ -3,19 +3,17 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { FACE_MODEL_ASSETS } from '../src/features/faces/modelCatalog.ts'
+import { FIELD_KEYS, NETWORK_HOSTS, PERMISSIONS, PLUGIN_ID } from '../src/lib/config.ts'
 
 const dist = 'dist/curio-dodophotos/'
 const manifest = JSON.parse(readFileSync('plugin.json', 'utf8'))
-assert.equal(manifest.id, 'net.onemo.dodophotos')
+assert.equal(manifest.id, PLUGIN_ID)
 assert.equal(manifest.api, 1)
-assert.equal(manifest.version, '0.4.4')
-assert.deepEqual(manifest.permissions, ['metadata.read', 'files.read', 'ui', 'network'])
-assert.deepEqual(manifest.network, ['*.is.autonavi.com', 'webapi.amap.com', '*.amap.com', '*.autonavi.com', 'restapi.amap.com', 'cdn-lfs-us-1.hf.co', 'cdn-lfs.hf.co',
-  'cas-bridge.xethub.hf.co', 'huggingface.co', 'hf-mirror.com', 'cdn-lfs.huggingface.co', '*.xethub.hf.co'])
-assert.deepEqual(manifest.fields.map(f => [f.key, f.type, f.indexed]), [
-  ['taken_at','datetime',true], ['camera','text',true], ['lens','text',true], ['gps_lat','float',true],
-  ['gps_lon','float',true], ['gps_alt','float',true],
-])
+assert.equal(manifest.version, '0.5.0')
+assert.deepEqual(manifest.permissions, [...PERMISSIONS])
+assert.deepEqual(manifest.network, [...NETWORK_HOSTS])
+assert.deepEqual(manifest.fields.map(f => f.key), [...FIELD_KEYS])
+assert.deepEqual(manifest.extractors[0].fields, [...FIELD_KEYS])
 const entries = [manifest.views[0].page, manifest.settings, manifest.extractors[0].page]
 assert.deepEqual(entries, ['index.html', 'settings.html', 'extract.html'])
 const files = readdirSync(dist + 'assets')
@@ -42,7 +40,7 @@ for (const entry of entries) {
     totals[kind][0] += bytes.length
     totals[kind][1] += gzipSync(bytes).length
     assert.doesNotMatch(source, /\beval\s*\(|\bnew\s+Function\s*\(|@import\s+["']https?:/)
-    if (entry !== 'index.html') assert.doesNotMatch(source, /appmaptile|未知日期|那年今日|IntersectionObserver/)
+    if (entry !== 'index.html') assert.doesNotMatch(source, /appmaptile|IntersectionObserver/)
     if (entry === 'extract.html') assert.doesNotMatch(source, /openvue|__VUE__|vuejs\.org|createApp|document\.createElement|document\.querySelector/i)
     for (const m of source.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([\w-]+\.js)["']/g)) assets.add(m[1])
   }
