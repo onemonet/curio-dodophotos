@@ -15,7 +15,7 @@ function applyTheme(theme?: { dark: boolean, tokens: Record<string, string> }) {
   root.classList.toggle('app-dark', theme.dark)
   for (const [name, value] of Object.entries(theme.tokens ?? {}))
     root.style.setProperty('--' + name, value)
-  window.dispatchEvent(new Event('curio-theme'))
+  window.dispatchEvent(new CustomEvent('curio-theme', { detail: theme }))
 }
 async function syncHost() {
   try { setHostLanguage((await curio.app.info()).language) } catch { /* navigator fallback */ }
@@ -27,10 +27,17 @@ export function mount(component: Component) {
   app.use(OpenVue, { theme: { preset: Aura, options: { darkModeSelector: '.app-dark', cssLayer: true } } })
   app.mount('#root')
   void syncHost()
+  // Host pushes live language changes as a DOM event (no SSE for language).
+  const onLanguage = (event: Event) => {
+    const language = (event as CustomEvent<{ language?: string }>).detail?.language
+    if (language) setHostLanguage(language)
+  }
+  window.addEventListener('curio-language', onLanguage)
   const themeSub = curio.on('app.themeChanged', ({ data }) => applyTheme(data))
   const exit = curio.on('plugin.beforeExit', () => {
     exit.close()
     themeSub.close()
+    window.removeEventListener('curio-language', onLanguage)
     app.unmount()
   })
 }
