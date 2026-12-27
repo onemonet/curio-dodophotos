@@ -46,6 +46,7 @@ const shownLenses = computed(() => {
   return q ? lenses.filter(l => l.value.toLowerCase().includes(q)) : lenses
 })
 const focusPhotos = shallowRef<GeoPhoto[]>([])
+const focusIds = computed(() => new Set(focusPhotos.value.map(p => p.id)))
 const selected = shallowRef<GeoPhoto>()
 const range = ref<DateSpan>()
 const dated = computed(() => photos.filter(p =>
@@ -214,12 +215,12 @@ onUnmounted(() => {
           :key="settings.amapJsKey + '|' + settings.amapSecurityCode"
           :api-key="settings.amapJsKey" :security="settings.amapSecurityCode"
           :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
-          :active="active" :location="location" :selected-id="selected?.id" @fail="vectorError = $event"
+          :active="active" :location="location" :selected-ids="focusIds" @fail="vectorError = $event"
           @pick="showPhotos" />
         <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
         <div v-if="settings.photoPins && !vector" class="map-pins">
           <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
-            :class="{selected: selected && pin.points.some(p => p.id === selected?.id)}"
+            :class="{selected: pin.points.some(p => focusIds.has(p.id))}"
             :style="{ left: pin.x + 'px', top: pin.y + 'px' }"
             :title="pin.points.length > 1 ? t('map.pinTitle', { count: pin.points.length }) : pin.points[0].name"
             :aria-label="pin.points.length > 1 ? t('map.pinAria', { count: pin.points.length }) : pin.points[0].name"

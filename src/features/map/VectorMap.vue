@@ -9,7 +9,7 @@ import { t } from '../../lib/useT.ts'
 
 const props = defineProps<{
   apiKey: string, security: string, points: GeoPhoto[], mapStyle: MapStyle, photoPins: boolean,
-  active: boolean, selectedId?: string, location?: { lat: number, lon: number }
+  active: boolean, selectedIds?: Set<string>, location?: { lat: number, lon: number }
 }>()
 const emit = defineEmits<{ fail: [reason: string], move: [points: GeoPhoto[]], pick: [points: GeoPhoto[]] }>()
 const host = ref<HTMLElement>()
@@ -84,7 +84,7 @@ function draw() {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = props.photoPins ? 'vector-pin' : 'vector-pin vector-pin-dot'
-      button.classList.toggle('selected', cell.photos.some(p => p.id === props.selectedId))
+      button.classList.toggle('selected', cell.photos.some(p => props.selectedIds?.has(p.id)))
       button.title = count > 1 ? t('vector.pinTitle', { count }) : cell.photos[0].name
       button.setAttribute('aria-label', button.title)
       if (props.photoPins) {
@@ -164,7 +164,7 @@ watch(() => props.points, () => {
   if (ready && props.active) { fitAll(); needsFit = false }
   schedule()
 })
-watch(() => [props.photoPins, props.selectedId], schedule)
+watch(() => [props.photoPins, props.selectedIds], schedule)
 const observer = new ResizeObserver(() => { if (props.active && ready) { map?.resize?.(); schedule() } })
 onMounted(() => { if (host.value) observer.observe(host.value) })
 watch(() => props.mapStyle, () => { try { applyStyle() } catch { emit('fail', t('vector.styleFailed')) } })
