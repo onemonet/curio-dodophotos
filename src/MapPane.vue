@@ -20,9 +20,11 @@ import IconButton from './ui/IconButton.vue'
 
 const props = defineProps<{
   list: ReturnType<typeof photoList>, active: boolean, settings: Settings,
-  location?: { lat: number, lon: number, id?: string }
+  location?: { lat: number, lon: number, id?: string }, scopeLabel?: string
 }>()
-const emit = defineEmits<{ locate: [location: { lat: number, lon: number }] }>()
+const emit = defineEmits<{
+  locate: [location: { lat: number, lon: number }], refresh: [], openSettings: []
+}>()
 const pins = shallowRef<Cluster[]>([])
 const yearSel = ref<string[]>([]), cameraSel = ref<string[]>([]), lensSel = ref<string[]>([])
 const lensQuery = ref('')
@@ -121,6 +123,30 @@ function resetFilters() {
   timeOpen.value = false
 }
 const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.length || lensSel.value.length || range.value))
+const filterCount = computed(() =>
+  yearSel.value.length + cameraSel.value.length + lensSel.value.length + (range.value ? 1 : 0))
+// Search + filters live in one floating card over the map (Pixcall style);
+// collapsed it is just the search row, so the map keeps the full height.
+const panelOpen = ref(false)
+const floatRoot = ref<HTMLElement>()
+function closePanel() {
+  panelOpen.value = false
+  openChip.value = ''
+}
+function onPanelPointerDown(e: PointerEvent) {
+  if (floatRoot.value && !floatRoot.value.contains(e.target as Node)) closePanel()
+}
+function onPanelKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape') closePanel()
+}
+watch(panelOpen, open => {
+  document.removeEventListener('pointerdown', onPanelPointerDown, true)
+  document.removeEventListener('keydown', onPanelKeyDown, true)
+  if (open) {
+    document.addEventListener('pointerdown', onPanelPointerDown, true)
+    document.addEventListener('keydown', onPanelKeyDown, true)
+  }
+})
 function update() {
   if (!props.active) {
     if (map) map.paused = true
@@ -180,6 +206,8 @@ watch(filtered, points => {
 })
 watch(() => [props.active, props.location, style.value], update, { flush: 'post' })
 onUnmounted(() => {
+  document.removeEventListener('pointerdown', onPanelPointerDown, true)
+  document.removeEventListener('keydown', onPanelKeyDown, true)
   observer.disconnect()
   show.close()
   map?.destroy()
@@ -189,38 +217,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="map-tools">
-    <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
-    <select v-model="style" class="map-style" :aria-label="t('map.styleAria')" :title="t('map.styleTitle')">
-      <option value="road">{{ t('map.styleRoad') }}</option><option value="satellite">{{ t('map.styleSatellite') }}</option>
-      <option value="road-labels-off">{{ t('map.styleNoLabels') }}</option><option value="offline">{{ t('map.styleOffline') }}</option>
-    </select>
-    <div class="filter-chips" @keydown.esc="openChip = ''">
-      <FilterChip icon="calendar-event" :label="t('map.year')" :count="yearSel.length"
-        :open="openChip === 'year'" :options="years" :selected="yearSel"
-        :chip-label="t('map.filterYear')" :options-label="t('map.filterYear')"
-        @toggle-open="openChip = openChip === 'year' ? '' : 'year'" @toggle="toggle('year', $event)" @close="openChip = ''" />
-      <span class="chip active" :title="t('map.gpsTitle')"><Glyph name="map-pin" />GPS</span>
-      <FilterChip icon="camera" :label="t('map.camera')" :count="cameraSel.length"
-        :open="openChip === 'camera'" :options="cameras" :selected="cameraSel"
-        :chip-label="t('map.filterCamera')" :options-label="t('map.filterCameraOptions')"
-        @toggle-open="openChip = openChip === 'camera' ? '' : 'camera'" @toggle="toggle('camera', $event)" @close="openChip = ''" />
-      <FilterChip v-model:query="lensQuery" icon="aperture" :label="t('map.lens')" :count="lensSel.length"
-        :open="openChip === 'lens'" :options="shownLenses" :selected="lensSel" searchable
-        :chip-label="t('map.filterLens')" :options-label="t('map.filterLensOptions')"
-        :search-placeholder="t('map.searchOptions')" :search-label="t('map.searchLens')"
-        :empty-text="t(lenses.length ? 'map.noLensMatch' : 'map.noLens')"
-        @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" @close="openChip = ''" />
-      <button type="button" class="chip" :class="{active: range}" :aria-expanded="timeOpen" @click="timeOpen = !timeOpen">
-        <Glyph name="clock" />{{ t('map.time') }}<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
-      </button>
-      <Button v-if="filtering" :label="t('map.clearFilters')" variant="text" size="small" @click="resetFilters" />
-    </div>
-  </div>
-  <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
-    {{ t('map.vectorFallback', { error: vectorError }) }}
-    <button type="button" @click="vectorError = ''">{{ t('map.retryVector') }}</button>
-  </div>
   <div class="map-stage">
     <div class="map-canvas-pane">
       <div class="map-area">
@@ -242,12 +238,61 @@ onUnmounted(() => {
             <b v-if="pin.points.length > 1">{{ pin.points.length > 999 ? '999+' : pin.points.length }}</b>
           </button>
         </div>
-        <div class="map-note">
-          <template v-if="filtering">{{ t('map.filtered', { count: filtered.length }) }}</template>
-          <template v-else-if="list.photos.length">{{ t('map.status', { count: list.photos.length }) }}</template>
-          <template v-else>{{ gpsHint() }}</template>
-          <span v-if="list.total > list.offset">{{ t('map.truncated', { total: list.total, shown: list.offset }) }}</span>
+        <div ref="floatRoot" class="map-float">
+          <div class="map-float-row">
+            <PlaceSearch class="map-search" :api-key="settings.amapWebServiceKey" @locate="emit('locate', $event)" />
+            <button type="button" class="ui-icon-button map-filter-toggle" :class="{ active: filtering }"
+              :aria-label="t('map.filters')" :title="t('map.filters')" :aria-expanded="panelOpen"
+              @click="panelOpen = !panelOpen; if (!panelOpen) openChip = ''">
+              <Glyph name="adjustments-horizontal" />
+              <b v-if="filterCount" class="map-filter-badge">{{ filterCount }}</b>
+            </button>
+            <IconButton icon="refresh" :label="t('common.refresh')" @click="emit('refresh')" />
+          </div>
+          <section v-if="panelOpen" class="map-filter-panel" :aria-label="t('map.filters')">
+            <h3>{{ t('map.filters') }}</h3>
+            <div class="filter-chips">
+              <FilterChip icon="calendar-event" :label="t('map.year')" :count="yearSel.length"
+                :open="openChip === 'year'" :options="years" :selected="yearSel"
+                :chip-label="t('map.filterYear')" :options-label="t('map.filterYear')"
+                @toggle-open="openChip = openChip === 'year' ? '' : 'year'" @toggle="toggle('year', $event)" @close="openChip = ''" />
+              <span class="chip active" :title="t('map.gpsTitle')"><Glyph name="map-pin" />GPS</span>
+              <FilterChip icon="camera" :label="t('map.camera')" :count="cameraSel.length"
+                :open="openChip === 'camera'" :options="cameras" :selected="cameraSel"
+                :chip-label="t('map.filterCamera')" :options-label="t('map.filterCameraOptions')"
+                @toggle-open="openChip = openChip === 'camera' ? '' : 'camera'" @toggle="toggle('camera', $event)" @close="openChip = ''" />
+              <FilterChip v-model:query="lensQuery" icon="aperture" :label="t('map.lens')" :count="lensSel.length"
+                :open="openChip === 'lens'" :options="shownLenses" :selected="lensSel" searchable
+                :chip-label="t('map.filterLens')" :options-label="t('map.filterLensOptions')"
+                :search-placeholder="t('map.searchOptions')" :search-label="t('map.searchLens')"
+                :empty-text="t(lenses.length ? 'map.noLensMatch' : 'map.noLens')"
+                @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" @close="openChip = ''" />
+              <button type="button" class="chip" :class="{active: range}" :aria-expanded="timeOpen" @click="timeOpen = !timeOpen">
+                <Glyph name="clock" />{{ t('map.time') }}<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
+              </button>
+            </div>
+            <footer>
+              <span class="map-note">
+                <template v-if="filtering">{{ t('map.filtered', { count: filtered.length }) }}</template>
+                <template v-else-if="list.photos.length">{{ t('map.status', { count: list.photos.length }) }}</template>
+                <template v-else>{{ gpsHint() }}</template>
+                <span v-if="list.total > list.offset">{{ t('map.truncated', { total: list.total, shown: list.offset }) }}</span>
+                <button v-if="scopeLabel" type="button" class="map-scope" :title="t('app.albumScopeTitle', { label: scopeLabel })"
+                  @click="emit('openSettings')"><Glyph name="folder" />{{ scopeLabel }}</button>
+              </span>
+              <select v-model="style" class="map-style" :aria-label="t('map.styleAria')" :title="t('map.styleTitle')">
+                <option value="road">{{ t('map.styleRoad') }}</option><option value="satellite">{{ t('map.styleSatellite') }}</option>
+                <option value="road-labels-off">{{ t('map.styleNoLabels') }}</option><option value="offline">{{ t('map.styleOffline') }}</option>
+              </select>
+              <Button :label="t('map.clearFilters')" variant="text" size="small" :disabled="!filtering" @click="resetFilters" />
+            </footer>
+          </section>
         </div>
+        <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
+          {{ t('map.vectorFallback', { error: vectorError }) }}
+          <button type="button" @click="vectorError = ''">{{ t('map.retryVector') }}</button>
+        </div>
+        <div v-else-if="!list.photos.length" class="map-note map-empty-note">{{ gpsHint() }}</div>
         <div class="map-zoom">
           <Button size="small" :aria-label="t('map.zoomIn')" @click="zoomBy(1)"><Glyph name="zoom-in" /></Button>
           <Button size="small" :aria-label="t('map.zoomOut')" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>

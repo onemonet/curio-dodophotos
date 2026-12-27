@@ -64,7 +64,7 @@ export const zhCN = {
   'map.searchOptions': '搜索选项', 'map.searchLens': '搜索镜头',
   'map.noLensMatch': '没有匹配的镜头',
   'map.noLens': '暂无镜头信息，请在设置 › 字段启用 lens 索引并重扫',
-  'map.time': '时间', 'map.clearFilters': '清除筛选',
+  'map.time': '时间', 'map.clearFilters': '清除筛选', 'map.filters': '筛选条件',
   'map.vectorFallback': '{error} 已回退到栅格地图。', 'map.retryVector': '重试矢量图',
   'map.canvasAria': '照片地图，可拖动平移、滚轮缩放',
   'map.pinTitle': '{count} 张 · 查看照片', 'map.pinAria': '查看地点的 {count} 张照片',

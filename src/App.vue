@@ -227,7 +227,8 @@ onUnmounted(() => {
       </div>
     </nav>
     <div class="workspace" @focusin="closeOverlay">
-      <header class="top">
+      <!-- Map keeps the full height: its search/filter/refresh float over the map. -->
+      <header v-if="tab !== 'map'" class="top">
         <button v-if="album?.key" type="button" class="scope-chip" :title="t('app.albumScopeTitle', { label: album.label })"
           :aria-label="t('app.albumScopeAria')" @click="openSettings">
           <Glyph name="folder" /><span>{{ album.label }}</span>
@@ -263,7 +264,8 @@ onUnmounted(() => {
           <People v-else-if="item.key === 'people'" :list="pages.people" :active="tab === 'people' && visible" :settings="settings"
             @more="load('people')" />
           <MapPane v-else :list="pages.map" :active="tab === 'map' && visible" :settings="settings"
-            :location="location" @locate="goToPlace" />
+            :location="location" :scope-label="album.key ? album.label : undefined"
+            @locate="goToPlace" @refresh="refresh" @open-settings="openSettings" />
         </template>
         <div v-else-if="!pages[item.key].error" class="grid skeletons" aria-busy="true">
           <Skeleton v-for="i in (item.key === 'timeline' ? 12 : 8)" :key="i" height="auto" class="placeholder" />

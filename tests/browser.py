@@ -102,10 +102,16 @@ with sync_playwright() as pw:
     expect(css('.vector-pin').first).to_be_visible()
     assert len(sdk_calls) == 1 and 'key=fixture-js-key' in sdk_calls[0]
     assert ev("vectorCalls.some(c=>c[0]==='security' && c[1]==='fixture-security')")
+    expect(css('.top')).to_have_count(0)  # no resident status bar on the map
+    expect(css('.map-filter-panel')).to_have_count(0)  # collapsed: search row only
+    btn('筛选条件').click()
+    expect(css('.map-filter-panel')).to_be_visible()
     page.get_by_label('当前底图').select_option('satellite')
     wait("vectorCalls.some(c=>c[0]==='layers' && c[1]==='satellite')")
     btn('放大地图').click()
-    css('.vector-pin').first.click()
+    css('.vector-pin').first.click()  # outside click closes the filter panel
+    expect(css('.map-filter-panel')).to_have_count(0)
+    btn('筛选条件').click()
     page.get_by_label('当前底图').select_option('offline')
     expect(css('.vector-map')).to_have_count(0)
     expect(css('.map-pin').first).to_be_visible()
@@ -202,6 +208,7 @@ with sync_playwright() as pw:
     assert ev('calls.settings.at(-1)') == {'pageSize':350}
     btn('关闭设置').click()
     tab('地图').click()
+    btn('筛选条件').click()
     expect(page.get_by_label('当前底图')).to_have_value('offline')
     print('sidebar settings, immediate close, focus, retry and external changes passed')
     go('total=8&settings='+json.dumps({'faceEnabled':True,'pageSize':100,'faceModel':'builtin','faceModelSource':'huggingface','faceMinDetection':0.7,'faceMaxDistance':0.5,'faceMinCount':3},separators=(',',':')))
@@ -446,8 +453,11 @@ with sync_playwright() as pw:
     go('total=8&settings='+json.dumps({'faceEnabled':True,'amapWebServiceKey':'fixture-key','placeNamesEnabled':True},separators=(',',':')))
     tab('地图').click()
     expect(css('.map-pin img')).to_have_count(2)
+    expect(css('.top')).to_have_count(0)
+    btn('筛选条件').click()
     page.get_by_role('button',name='筛选相机').click()
     page.get_by_label('Nikon').check()
+    expect(css('.map-filter-badge')).to_contain_text('1')
     expect(css('.map-note')).to_contain_text('筛选后 4 张')
     page.get_by_role('button',name='筛选镜头').click()
     page.get_by_label('搜索镜头').fill('56/1.4')
@@ -462,12 +472,17 @@ with sync_playwright() as pw:
     # Dropdown closes on outside click and Esc; only one open at a time.
     page.mouse.click(30, 400)
     expect(css('.chip-pop')).to_have_count(0)
+    expect(css('.map-filter-panel')).to_have_count(0)  # outside click closes panel too
+    btn('筛选条件').click()
     page.get_by_role('button',name='筛选年份').click()
     expect(css('.chip-pop')).to_have_count(1)
     page.keyboard.press('Escape')
     expect(css('.chip-pop')).to_have_count(0)
+    expect(css('.map-filter-panel')).to_have_count(0)
+    btn('筛选条件').click()
     page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-map.png')
     btn('清除筛选').click()
+    expect(css('.map-filter-badge')).to_have_count(0)
     expect(css('.map-note')).to_contain_text('8 张带坐标')
     time_chip = css('.filter-chips .chip', has_text='时间')
     time_chip.click()
@@ -478,6 +493,7 @@ with sync_playwright() as pw:
     expect(css('.date-pop')).to_be_visible()
     btn('关闭时间线').click()
     expect(css('.date-pop')).to_be_hidden()
+    btn('筛选条件').click()  # timeline click was outside the float: panel closed
     page.get_by_label('当前底图').select_option('offline')
     page.wait_for_timeout(200)
     tile_count=len(tiles)
@@ -491,6 +507,7 @@ with sync_playwright() as pw:
     expect(css('.explore .camera').first).to_contain_text('2500 张')
     assert ev('calls.reads.length===6 && Math.max(...calls.batches)===250 && calls.batches.length===21')
     tab('地图').click()
+    btn('筛选条件').click()
     expect(css('.map-note')).to_contain_text('共 5100 张，仅显示前 5000 张')
     assert ev('calls.reads.length===11 && calls.batches.length===41')
     css('.map-pin').first.click()

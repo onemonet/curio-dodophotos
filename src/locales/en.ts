@@ -66,7 +66,7 @@ export const en: Record<MessageKey, string> = {
   'map.searchOptions': 'Search options', 'map.searchLens': 'Search lenses',
   'map.noLensMatch': 'No matching lenses',
   'map.noLens': 'No lens information yet. Enable the lens index in Settings › Fields and rescan',
-  'map.time': 'Time', 'map.clearFilters': 'Clear filters',
+  'map.time': 'Time', 'map.clearFilters': 'Clear filters', 'map.filters': 'Filters',
   'map.vectorFallback': '{error} Fell back to the raster map.', 'map.retryVector': 'Retry vector map',
   'map.canvasAria': 'Photo map. Drag to pan, scroll to zoom',
   'map.pinTitle': '{count} photos · View photos', 'map.pinAria': 'View {count} photos at this place',
