@@ -224,3 +224,37 @@ export function reverseGeocode(lat: number, lon: number, apiKey: string, options
   if (options.signal?.aborted) return Promise.reject(aborted())
   return requestReverse(lat, lon, key, options)
 }
+
+export type PlaceInfo = { label: string, city: string, province: string, country: string }
+const placeCache = new Map<string, PlaceInfo>()
+
+// City-level reverse geocode for Explore place grouping (Pixcall parity):
+// label = city, falling back to district -> province -> country. Municipalities
+// return an empty city, so province stands in.
+export async function reversePlace(lat: number, lon: number, apiKey: string,
+  options: RequestOptions = {}): Promise<PlaceInfo | null> {
+  const key = apiKey.trim()
+  if (!validCoordinates(lat, lon) || !key) return null
+  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)}`
+  const cached = placeCache.get(cacheKey)
+  if (cached) return cached
+  const [gcjLat, gcjLon] = wgs84ToGcj02(lat, lon)
+  const url = buildUrl(REVERSE_URL, {
+    key, location: `${gcjLon},${gcjLat}`, extensions: 'all', radius: '1000', output: 'json',
+  })
+  const data = await fetchJson(url, options.fetcher ?? fetch, options.signal) as ReverseResponse & {
+    regeocode?: { addressComponent?: { country?: unknown } }
+  }
+  if (String((data as { status?: unknown })?.status) !== '1') return null
+  const c = data?.regeocode?.addressComponent
+  if (!c) return null
+  const cityRaw = Array.isArray(c.city) ? c.city.map(v => text(v)).join('') : text(c.city)
+  const province = text(c.province), district = text(c.district), country = text(c.country)
+  const city = cityRaw || province
+  const label = city || district || province || country
+  if (!label) return null
+  const info = { label, city, province, country }
+  if (placeCache.size >= CACHE_LIMIT) placeCache.delete(placeCache.keys().next().value!)
+  placeCache.set(cacheKey, info)
+  return info
+}

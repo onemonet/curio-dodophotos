@@ -33,7 +33,8 @@ def handle(route):
             if query.get('location', [''])[0].startswith('120.174'):
                 return route.fulfill(status=503,body='offline')
             return route.fulfill(content_type='application/json; charset=utf-8',body=json.dumps({
-                'status':'1','regeocode':{'formatted_address':'浙江省杭州市西湖区'}}))
+                'status':'1','regeocode':{'formatted_address':'浙江省杭州市西湖区',
+                'addressComponent':{'country':'中国','province':'浙江省','city':'杭州市','district':'西湖区'}}}))
         return route.abort()
     if url.startswith(('https://huggingface.co/','https://hf-mirror.com/')):
         model_calls.append(route.request.url)
@@ -248,11 +249,11 @@ with sync_playwright() as pw:
     expect(tab('地图')).to_have_attribute('aria-selected','true')
     shot('map-search-navigation')
     tab('探索').click()
-    expect(css('.explore .place .place-name')).to_have_count(2)
-    expect(css('.place-name').filter(has_text='浙江省杭州市西湖区')).to_have_count(1)
-    expect(css('.place-name').filter(has_text='30.250°N, 120.170°E')).to_have_count(1)
+    # Places grouped by city: one Hangzhou card, unresolved cell omitted.
+    expect(css('.explore .place')).to_have_count(1)
+    expect(css('.explore .place').first).to_contain_text('杭州市')
     assert any(r['path'].endswith('/geocode/regeo') and r['key'] == 'fixture-web-service-key' for r in rest_calls)
-    shot('explore-place-name-opt-in')
+    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-explore.png')
     tab('地图').click()
     with page.expect_response(lambda response: '/v3/assistant/inputtips' in response.url) as failed_search:
         place_search.fill('失败')
@@ -294,8 +295,16 @@ with sync_playwright() as pw:
 
     go('total=1101&tab=people&settings='+json.dumps({'faceEnabled':True,'defaultTab':'people','pageSize':100},separators=(',',':')))
     expect(btn('开始扫描')).to_be_enabled()
-    expect(css('.pane:visible')).to_contain_text('当前模型 builtin')
-    print('people view reports the selected model and scan state')
+    # Auto-pagination loads all 1101 without a load-more button; scan note
+    # moved to settings, not shown on the People page.
+    expect(css('.people')).to_contain_text('已扫描 0 / 1101 张')
+    assert btn('加载更多照片').count() == 0
+    assert '扫描说明' not in css('.people').inner_text()
+    btn('设置').click()
+    expect(page.get_by_role('dialog',name='设置')).to_contain_text('扫描说明 · 当前模型 builtin')
+    btn('关闭设置').click()
+    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-people.png')
+    print('people auto-loads all pages, scan note in settings')
     go('delay=1&failMore=1')
     expect(css('.pane:visible .placeholder')).to_have_count(12)
     wait('document.querySelectorAll(".timeline .photo").length > 0')  # virtualized list renders a window
@@ -429,6 +438,14 @@ with sync_playwright() as pw:
     page.get_by_label('EF-S18-135mm f/3.5-5.6 IS STM').check()
     expect(css('.map-note')).to_contain_text('筛选后 4 张')
     page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-lens-filter.png')
+    # Dropdown closes on outside click and Esc; only one open at a time.
+    page.mouse.click(30, 400)
+    expect(css('.chip-pop')).to_have_count(0)
+    page.get_by_role('button',name='筛选年份').click()
+    expect(css('.chip-pop')).to_have_count(1)
+    page.keyboard.press('Escape')
+    expect(css('.chip-pop')).to_have_count(0)
+    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-map.png')
     btn('清除筛选').click()
     expect(css('.map-note')).to_contain_text('8 张带坐标')
     time_chip = css('.filter-chips .chip', has_text='时间')

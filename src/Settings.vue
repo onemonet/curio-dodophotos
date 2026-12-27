@@ -165,6 +165,7 @@ onUnmounted(() => clearTimeout(timer))
         :disabled="!ready || !(amapKeyDraft.trim() || baseline.amapWebServiceKey) || clearAmapKey" />
       <small v-if="!(amapKeyDraft.trim() || baseline.amapWebServiceKey)">{{ t('settings.placeNamesNeedKey') }}</small>
       <small v-else>{{ t('settings.placeNamesNote') }}</small>
+      <small>{{ t('settings.placeCityNote') }}</small>
     </div>
     <div><label for="photoPins">{{ t('settings.photoPins') }}</label>
       <ToggleSwitch v-model="form.photoPins" input-id="photoPins" :disabled="!ready" />
@@ -173,6 +174,7 @@ onUnmounted(() => clearTimeout(timer))
       <ToggleSwitch v-model="form.faceEnabled" input-id="faceEnabled" :disabled="!ready" />
     </div>
     <p>{{ t('settings.faceNote') }}</p>
+    <p>{{ t('people.scanNoteTitle', { model: form.faceModel }) }}：{{ t('people.scanNote', { detection: form.faceMinDetection.toFixed(2), distance: form.faceMaxDistance.toFixed(2), minCount: form.faceMinCount }) }}</p>
     <ModelPicker v-model:model="form.faceModel" v-model:source="form.faceModelSource" :disabled="!ready" />
     <div><label for="faceMinDetection">{{ t('settings.faceMinDetection') }} <small>{{ t('settings.faceMinDetectionHint') }}</small></label>
       <input id="faceMinDetection" v-model.number="form.faceMinDetection" type="number" min="0" max="1" step="0.01" :disabled="!ready" />

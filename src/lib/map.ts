@@ -1,4 +1,5 @@
-import { MAP_COLORS } from './config.ts'
+import { LIMITS, MAP_COLORS } from './config.ts'
+import { clusterPoints } from './cluster.ts'
 // Minimal slippy map on canvas: Amap (高德) raster tiles, no library.
 // Leaflet from a CDN would need network + script-src allowances Curio's
 // CSP does not grant plugin pages, so tiles are drawn directly and the
@@ -208,26 +209,17 @@ export class PhotoMap {
       }
     }
 
-    // Cluster markers on a 48 px grid anchored to world (projected)
-    // coordinates, not the screen: panning then only moves markers,
-    // it never regroups them or changes their counts.
-    const cells = new Map<string, Cluster>();
-    for (const p of this.points) {
-      const [px, py] = project(p.dLat, p.dLon, this.zoom);
-      const sx = px - originX;
-      const sy = py - originY;
-      if (sx < -60 || sy < -60 || sx > width + 60 || sy > height + 60) continue;
-      const key = `${Math.floor(px / 48)},${Math.floor(py / 48)}`;
-      const cell = cells.get(key) || { x: 0, y: 0, points: [] as Point[] };
-      cell.x += sx; cell.y += sy; cell.points.push(p);
-      cells.set(key, cell);
-    }
-    this.clusters = [...cells.values()].map((c) => ({
-      x: c.x / c.points.length,
-      y: c.y / c.points.length,
-      points: c.points,
-    }));
-
+    // Greedy nearest-centroid clustering (76px, Pixcall): centres stay
+    // ~76px apart so 48/68px photo pins do not stack; world-pixel
+    // anchoring means panning never regroups.
+    const visible = this.points.filter(p => {
+      const [px, py] = project(p.dLat, p.dLon, this.zoom)
+      const sx = px - originX, sy = py - originY
+      return sx >= -80 && sy >= -80 && sx <= width + 80 && sy <= height + 80
+    })
+    this.clusters = clusterPoints(
+      visible.map(p => ({ ...p, lat: p.dLat, lon: p.dLon })), this.zoom, LIMITS.mapClusterRadius,
+    ).map(c => ({ x: c.x - originX, y: c.y - originY, points: c.items }))
     this.onPins?.(this.clusters)
     const accent = styles.getPropertyValue('--accent') || MAP_COLORS.fallbackAccent;
     for (const c of this.clusters) {

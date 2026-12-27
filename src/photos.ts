@@ -55,13 +55,20 @@ export async function loadPhotos(list: ReturnType<typeof photoList>, tab: TabNam
         }
         if (stale()) return
       }
-      if (tab !== 'timeline' && tab !== 'people') list.offset = offset
-    } while (tab !== 'timeline' && tab !== 'people' && offset < Math.min(cap, list.total))
+      list.offset = offset
+      if (tab === 'people') {
+        // Append each batch and yield so scanning/UI stay responsive.
+        list.photos = list.photos.concat(photos.splice(0))
+        list.more = offset < list.total
+        await new Promise(resolve => setTimeout(resolve, 0))
+        if (stale()) return
+      }
+    } while (tab !== 'timeline' && offset < (tab === 'people' ? list.total : Math.min(cap, list.total)))
 
     list.fallback = fallback
     list.offset = offset
-    list.more = (tab === 'timeline' || tab === 'people') && photos.length > 0 && offset < list.total
-    list.photos = tab === 'map' ? photos.filter(hasGps) : list.photos.concat(photos)
+    list.more = tab === 'timeline' && photos.length > 0 && offset < list.total
+    if (tab !== 'people') list.photos = tab === 'map' ? photos.filter(hasGps) : list.photos.concat(photos)
     list.ready = true
   } catch (e) {
     if (tab !== 'timeline' && tab !== 'people') list.offset = 0

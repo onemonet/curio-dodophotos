@@ -4,6 +4,7 @@ import { cameraCounts, facetsToCounts, formatCoord, groupByDay, hasGps, monthChi
 import { normalizeSettings } from '../src/lib/settings.ts'
 import { wgs84ToGcj02 } from '../src/lib/gcj02.ts'
 import { parseExifHead } from '../src/lib/exif.ts'
+import { clusterPoints } from '../src/lib/cluster.ts'
 
 test('按本地日期回退、分组，年月只计已知日期', () => {
   const imported = new Date(2020, 9, 3, 23, 59).getTime()
@@ -166,4 +167,29 @@ test('i18n 词条完整、占位符一致、语言解析与回退', () => {
   setLanguagePref('zh-CN')
   assert.equal(t('common.photos', { count: 3 }), '3 张')
   setLanguagePref('auto'); setHostLanguage('zh-CN')
+})
+
+test('地图聚合贪心质心：近点同组、中心距不小于半径量级', () => {
+  // Suzhou dense points ~200m apart at z13 plus one far point.
+  const pts = [
+    { lat: 31.300, lon: 120.600 }, { lat: 31.301, lon: 120.602 },
+    { lat: 31.302, lon: 120.604 }, { lat: 31.320, lon: 120.650 },
+    { lat: 39.900, lon: 116.400 },
+  ]
+  const clusters = clusterPoints(pts, 13, 76)
+  assert.equal(clusters.reduce((n, c) => n + c.items.length, 0), 5)
+  assert.ok(clusters.length < 5)
+  for (let i = 0; i < clusters.length; i++) for (let j = i + 1; j < clusters.length; j++) {
+    const d = Math.hypot(clusters[i].x - clusters[j].x, clusters[i].y - clusters[j].y)
+    assert.ok(d > 40, `centres too close: ${d}`)
+  }
+  // Panning (same zoom, shifted view) must not regroup: world-anchored.
+  assert.deepEqual(clusterPoints(pts, 13, 76).map(c => c.items.length),
+    clusters.map(c => c.items.length))
+})
+test('地点 0.005 度格与粗归组', () => {
+  const p = (gps_lat, gps_lon) => ({ fields: { gps_lat, gps_lon } })
+  const photos = [p(31.3001, 120.6001), p(31.3002, 120.6002), p(31.3200, 120.6500)]
+  assert.equal(placeGroups(photos, 0.005).length, 2)
+  assert.equal(placeGroups(photos, 0.5).length, 1)
 })

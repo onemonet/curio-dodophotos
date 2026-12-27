@@ -6,6 +6,8 @@ import type { MapStyle } from '../../lib/settings.ts'
 import { observeThumb } from '../../thumbnails.ts'
 import { loadAmap, type Amap, type MapInstance, type Marker, type Position } from './amapVector.ts'
 import { t } from '../../lib/useT.ts'
+import { clusterPoints } from '../../lib/cluster.ts'
+import { LIMITS } from '../../lib/config.ts'
 
 const props = defineProps<{
   apiKey: string, security: string, points: GeoPhoto[], mapStyle: MapStyle, photoPins: boolean,
@@ -58,32 +60,25 @@ function draw() {
   try {
     const width = host.value.clientWidth, height = host.value.clientHeight
     if (!width || !height) return
-    const cells = new Map<string, { x: number, y: number, lon: number, lat: number, photos: GeoPhoto[] }>()
     const visible: GeoPhoto[] = []
-    for (const { photo, position } of points.value) {
-      const pixel = map.lngLatToContainer(position)
+    const inView = points.value.filter(({ photo, position }) => {
+      const pixel = map!.lngLatToContainer(position)
       const x = pixel.getX(), y = pixel.getY()
-      if (x < -40 || y < -40 || x > width + 40 || y > height + 40) continue
       if (x >= 0 && y >= 0 && x <= width && y <= height && visible.length < 60) visible.push(photo)
-      // Grid anchored to world pixels (Mercator at current zoom), so
-      // panning does not regroup markers or change counts.
-      const scale = 256 * 2 ** map.getZoom()
-      const sin = Math.sin(Math.max(-85.0511, Math.min(85.0511, position[1])) * Math.PI / 180)
-      const wx = ((position[0] + 180) / 360) * scale
-      const wy = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale
-      const key = Math.floor(wx / 48) + ',' + Math.floor(wy / 48)
-      const cell = cells.get(key) ?? { x: 0, y: 0, lon: 0, lat: 0, photos: [] }
-      cell.x += x; cell.y += y; cell.lon += position[0]; cell.lat += position[1]
-      cell.photos.push(photo)
-      cells.set(key, cell)
-    }
+      return x >= -80 && y >= -80 && x <= width + 80 && y <= height + 80
+    })
+    // Greedy nearest-centroid clustering (76px, Pixcall), world-anchored.
+    const cells = clusterPoints(
+      inView.map(({ photo, position }) => ({ photo, lat: position[1], lon: position[0] })),
+      map.getZoom(), LIMITS.mapClusterRadius,
+    ).map(c => ({ lon: c.lon, lat: c.lat, photos: c.items.map(i => i.photo) }))
     clearMarkers()
-    for (const cell of cells.values()) {
+    for (const cell of cells) {
       const count = cell.photos.length
-      const position: Position = [cell.lon / count, cell.lat / count]
+      const position: Position = [cell.lon, cell.lat]
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = props.photoPins ? 'vector-pin' : 'vector-pin vector-pin-dot'
+      button.className = props.photoPins ? 'vector-pin' + (count > 1 ? ' multi' : '') : 'vector-pin vector-pin-dot'
       button.classList.toggle('selected', cell.photos.some(p => props.selectedIds?.has(p.id)))
       button.title = count > 1 ? t('vector.pinTitle', { count }) : cell.photos[0].name
       button.setAttribute('aria-label', button.title)
@@ -97,7 +92,7 @@ function draw() {
       }
       if (count > 1) {
         const badge = document.createElement('b')
-        badge.textContent = String(count)
+        badge.textContent = count > 999 ? '999+' : String(count)
         button.append(badge)
       }
       button.addEventListener('pointerdown', event => event.stopPropagation())
@@ -108,7 +103,7 @@ function draw() {
       })
       markers.push(new api.Marker({
         position, content: button, anchor: 'top-left',
-        offset: new api.Pixel(props.photoPins ? -23 : -8, props.photoPins ? -30 : -8),
+        offset: new api.Pixel(props.photoPins ? (count > 1 ? -34 : -24) : -8, props.photoPins ? (count > 1 ? -56 : -36) : -8),
       }))
     }
     if (markers.length) map.add(markers)

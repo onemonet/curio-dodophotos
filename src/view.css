@@ -109,7 +109,7 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .map-tools select.map-style { flex: none; max-width: 150px; font-size: .92rem; border-radius: var(--round); }
 .map-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .vector-map { position: absolute; inset: 0; }
-.vector-pin { position: relative; display: block; width: 46px; height: 46px; padding: 0; overflow: visible;
+.vector-pin { position: relative; display: block; width: 48px; height: 48px; padding: 0; overflow: visible;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
   box-shadow: 0 2px 8px rgb(0 0 0 / 28%); }
 .vector-pin img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(5px * var(--r)); }
@@ -136,15 +136,15 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
   .map-detail > header { min-height: 36px; padding-block: 3px; }
   .map-note { max-width: calc(100% - 125px); }
 }
-.map-area .map-pin { position: absolute; pointer-events: auto; transform: translate(-50%, -65%); padding: 0;
-  width: 46px; height: 46px; background: var(--surface-2); border: 1px solid var(--border);
+.map-area .map-pin { position: absolute; pointer-events: auto; transform: translate(-50%, calc(-100% + 12px)); padding: 0;
+  width: 48px; height: 48px; background: var(--surface-2); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: 0 2px 8px rgb(0 0 0 / 28%); }
 .map-pin::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   border: 8px solid transparent; border-top-color: var(--border); }
 .map-pin img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(5px * var(--r)); }
 .map-pin b { position: absolute; top: -10px; right: -10px; min-width: 20px; padding: 1px 5px;
   background: var(--accent); color: var(--accent-text); border-radius: var(--round); font-size: 11px; }
-.map-area .map-pin:is(:hover,:focus-visible) { transform: translate(-50%, -65%) scale(1.35); z-index: 1; outline: 2px solid var(--accent); }
+.map-area .map-pin:is(:hover,:focus-visible) { transform: translate(-50%, calc(-100% + 12px)) scale(1.2); z-index: 1; outline: 2px solid var(--accent); }
 .map-zoom { position: absolute; right: 12px; bottom: 32px; display: grid; gap: 5px; }
 .map-zoom .p-button { padding: 8px; border-color: var(--border); background: var(--panel); color: var(--text); }
 .map-area .fit { z-index: 2; }
@@ -176,3 +176,7 @@ button.chip { cursor: pointer; }
 .chip-empty { padding: 6px 8px; color: var(--text-muted); font-size: .92rem; }
 .map-detail > header strong { font-size: 1.02rem; }
 .map-detail > header small { color: var(--text-muted); }
+
+/* Multi-photo pins are larger (Pixcall 48 single / 68 multi, 76px cluster radius). */
+.map-area .map-pin.multi, .vector-pin.multi { width: 68px; height: 68px; }
+.map-pin b, .vector-pin b { font-weight: 800; }

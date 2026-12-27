@@ -187,18 +187,18 @@ onUnmounted(() => {
       <FilterChip icon="calendar-event" :label="t('map.year')" :count="yearSel.length"
         :open="openChip === 'year'" :options="years" :selected="yearSel"
         :chip-label="t('map.filterYear')" :options-label="t('map.filterYear')"
-        @toggle-open="openChip = openChip === 'year' ? '' : 'year'" @toggle="toggle('year', $event)" />
+        @toggle-open="openChip = openChip === 'year' ? '' : 'year'" @toggle="toggle('year', $event)" @close="openChip = ''" />
       <span class="chip active" :title="t('map.gpsTitle')"><Glyph name="map-pin" />GPS</span>
       <FilterChip icon="camera" :label="t('map.camera')" :count="cameraSel.length"
         :open="openChip === 'camera'" :options="cameras" :selected="cameraSel"
         :chip-label="t('map.filterCamera')" :options-label="t('map.filterCameraOptions')"
-        @toggle-open="openChip = openChip === 'camera' ? '' : 'camera'" @toggle="toggle('camera', $event)" />
+        @toggle-open="openChip = openChip === 'camera' ? '' : 'camera'" @toggle="toggle('camera', $event)" @close="openChip = ''" />
       <FilterChip v-model:query="lensQuery" icon="aperture" :label="t('map.lens')" :count="lensSel.length"
         :open="openChip === 'lens'" :options="shownLenses" :selected="lensSel" searchable
         :chip-label="t('map.filterLens')" :options-label="t('map.filterLensOptions')"
         :search-placeholder="t('map.searchOptions')" :search-label="t('map.searchLens')"
         :empty-text="t(lenses.length ? 'map.noLensMatch' : 'map.noLens')"
-        @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" />
+        @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" @close="openChip = ''" />
       <button type="button" class="chip" :class="{active: range}" :aria-expanded="timeOpen" @click="timeOpen = !timeOpen">
         <Glyph name="clock" />{{ t('map.time') }}<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
       </button>
@@ -221,13 +221,13 @@ onUnmounted(() => {
         <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
         <div v-if="settings.photoPins && !vector" class="map-pins">
           <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
-            :class="{selected: pin.points.some(p => focusIds.has(p.id))}"
+            :class="{selected: pin.points.some(p => focusIds.has(p.id)), multi: pin.points.length > 1}"
             :style="{ left: pin.x + 'px', top: pin.y + 'px' }"
             :title="pin.points.length > 1 ? t('map.pinTitle', { count: pin.points.length }) : pin.points[0].name"
             :aria-label="pin.points.length > 1 ? t('map.pinAria', { count: pin.points.length }) : pin.points[0].name"
             @click="map?.pick(pin)" @wheel.prevent="map?.zoomBy($event.deltaY < 0 ? 1 : -1, pin.x, pin.y)">
             <img v-thumb :data-id="pin.points[0].id" alt="" draggable="false" />
-            <b v-if="pin.points.length > 1">{{ pin.points.length }}</b>
+            <b v-if="pin.points.length > 1">{{ pin.points.length > 999 ? '999+' : pin.points.length }}</b>
           </button>
         </div>
         <div class="map-note">

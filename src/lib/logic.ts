@@ -62,12 +62,12 @@ export function hasGps(photo: Photo): photo is GeoPhoto {
 }
 
 // Cluster geotagged photos into place groups by rounding coordinates.
-// decimals=2 ≈ 1.1 km cells at the equator — a neighbourhood, not a pin.
+// step=0.01 ≈ 1.1 km cells at the equator — a neighbourhood, not a pin.
 // Returns [{ key, lat, lon, count, items, cover }] by count desc; lat/lon
 // are the centroid of members (WGS-84).
-export function placeGroups(photos: Photo[], decimals = 2) {
+export function placeGroups(photos: Photo[], step = 0.01) {
   const cells = new Map<string, { key: string, latSum: number, lonSum: number, items: Photo[] }>();
-  const f = 10 ** decimals;
+  const f = 1 / step;
   for (const photo of photos) {
     if (!hasGps(photo)) continue;
     const { gps_lat: lat, gps_lon: lon } = photo.fields;

@@ -23,6 +23,8 @@ export const LIMITS = {
   itemStateMaxBytes: 65536, // host plugin.itemState cap (64 KiB)
   maxFacesPerPhoto: 12,
   searchDebounceMs: 300,
+  mapClusterRadius: 76, // px, Pixcall greedy-centroid radius
+  placeCellStep: 0.005, // degrees, reverse-geocode cache cell (~0.5 km)
   settingsSaveDebounceMs: 250,
 } as const
 // Map marker colours that cannot come from theme tokens (drawn on tiles /

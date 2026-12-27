@@ -105,7 +105,24 @@ async function save(id: string, value: Scan | null) {
   else scans.delete(id)
 }
 async function scan() {
-  if (!ready.value || !modelReady.value || busy.value) return
+  if (!modelReady.value || busy.value) return
+  // Photos auto-load in batches; wait for the full set + index read so one
+  // scan covers everything without manual paging.
+  busy.value = true
+  try {
+    while (!disposed && (props.list.loading || props.list.more || !ready.value)) {
+      status.value = t('people.loadingAll', { loaded: photos.value.length, total: props.list.total })
+      if (props.list.more && !props.list.loading) emit('more')
+      await new Promise(resolve => setTimeout(resolve, 120))
+      if (props.list.error) throw Error(props.list.error)
+    }
+  } catch (e) {
+    error.value = t('people.readFailed', { error: message(e) })
+    busy.value = false
+    return
+  }
+  busy.value = false
+  if (!ready.value) return
   const model = selectedModel.value
   const threshold = normalized.value.faceMinDetection
   const distance = normalized.value.faceMaxDistance
@@ -135,6 +152,7 @@ async function scan() {
         remember(index, photo, faces, modelKey)
         scanned.value++
         completed++
+        if (completed % 25 === 0) rebuild()
       } catch (e) {
         if (signal.aborted) break
         failed++
@@ -201,21 +219,17 @@ onUnmounted(() => { disposed = true; controller?.abort() })
   <div class="scroller people">
     <template v-if="!person">
       <div class="people-actions">
-        <h2>{{ t('people.title') }} <small>{{ t('people.meta', { groups: groups.length, scanned, total: photos.length }) }}</small></h2>
+        <h2>{{ t('people.title') }} <small>{{ t('people.meta', { groups: groups.length, scanned, total: list.total || photos.length }) }}</small></h2>
         <Button v-if="busy && controller" :label="t('people.stopScan')" size="small" variant="outlined" @click="controller.abort()" />
-        <Button v-else :disabled="!ready || !modelReady || busy || scanned === photos.length" size="small" @click="scan">
-          <Glyph name="user-scan" />{{ t(scanned === photos.length && ready ? 'people.allScanned' : scanned ? 'people.continueScan' : 'people.startScan') }}
+        <Button v-else :disabled="!modelReady || busy || (ready && !list.more && scanned === photos.length && photos.length > 0)" size="small" @click="scan">
+          <Glyph name="user-scan" />{{ t(ready && !list.more && scanned === photos.length && photos.length ? 'people.allScanned' : scanned ? 'people.continueScan' : 'people.startScan') }}
         </Button>
         <Button v-if="stored" :label="t('people.clearIndex')" size="small" variant="text" :disabled="busy" @click="confirmClear = true" />
         <Button v-if="!ready && error" :label="t('common.retry')" @click="read" />
         <input v-if="groups.length" type="search" v-model="filter" class="people-search ui-input" :aria-label="t('people.searchAria')" :placeholder="t('people.searchPlaceholder')" />
       </div>
       <p v-if="modelStatus" role="status">{{ modelStatus }}</p>
-      <details class="people-note">
-        <summary>{{ t('people.scanNoteTitle', { model: settings.faceModel }) }}</summary>
-        <p>{{ t('people.scanNote', { detection: normalized.faceMinDetection.toFixed(2), distance: normalized.faceMaxDistance.toFixed(2), minCount: normalized.faceMinCount }) }}</p>
-      </details>
-      <progress v-if="busy && controller" :max="photos.length" :value="scanned"></progress>
+      <progress v-if="busy" :max="list.total || photos.length" :value="scanned"></progress>
       <div v-if="confirmClear" class="people-actions ui-actions confirm" role="alert">
         {{ t('people.clearConfirm', { count: stored }) }}
         <Button :label="t('people.confirmClear')" size="small" severity="danger" @click="edit('clear')" />
@@ -255,18 +269,12 @@ onUnmounted(() => { disposed = true; controller?.abort() })
     </template>
     <EmptyState v-else-if="ready && !busy && !error" icon="users">{{ t(!photos.length ? 'people.emptyNone' : scanned ? 'people.emptyFew' : 'people.emptyStart') }}
     </EmptyState>
-    <div v-if="!person && list.more" class="more">
-      <Button :label="t(list.loading ? 'common.loading' : 'people.loadMore')" variant="outlined" :disabled="busy || !ready || list.loading" @click="emit('more')" />
-    </div>
   </div>
 </template>
 
 <style>
 .people { padding-top: 14px; }
 .people-search { margin-left: auto; width: min(220px, 60vw); border-radius: var(--round); }
-.people-note { margin: 0 0 10px; color: var(--text-muted); font-size: .92rem; }
-.people-note summary { cursor: pointer; width: fit-content; }
-.people-note p { margin: 6px 0 0; }
 .people-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
 .people-actions h2 { margin: 0 auto 0 0; }
 .people p { color: var(--text-muted); line-height: 1.65; }
