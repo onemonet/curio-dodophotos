@@ -27,7 +27,7 @@ const pins = shallowRef<Cluster[]>([])
 const yearSel = ref<string[]>([]), cameraSel = ref<string[]>([]), lensSel = ref<string[]>([])
 const lensQuery = ref('')
 const openChip = ref('')
-const timeSignal = ref(0)
+const timeOpen = ref(false)
 function toggle(kind: 'year' | 'camera' | 'lens', value: string) {
   const list = kind === 'year' ? yearSel : kind === 'camera' ? cameraSel : lensSel
   list.value = list.value.includes(value) ? list.value.filter(v => v !== value) : [...list.value, value]
@@ -107,6 +107,7 @@ function resetFilters() {
   lensQuery.value = ''
   range.value = undefined
   openChip.value = ''
+  timeOpen.value = false
 }
 const filtering = computed(() => !!(yearSel.value.length || cameraSel.value.length || lensSel.value.length || range.value))
 function update() {
@@ -198,7 +199,7 @@ onUnmounted(() => {
         :search-placeholder="t('map.searchOptions')" :search-label="t('map.searchLens')"
         :empty-text="t(lenses.length ? 'map.noLensMatch' : 'map.noLens')"
         @toggle-open="openChip = openChip === 'lens' ? '' : 'lens'" @toggle="toggle('lens', $event)" />
-      <button type="button" class="chip" :class="{active: range}" @click="timeSignal++">
+      <button type="button" class="chip" :class="{active: range}" :aria-expanded="timeOpen" @click="timeOpen = !timeOpen">
         <Glyph name="clock" />{{ t('map.time') }}<template v-if="range"> · {{ range.start }} — {{ range.end }}</template>
       </button>
       <Button v-if="filtering" :label="t('map.clearFilters')" variant="text" size="small" @click="resetFilters" />
@@ -240,7 +241,7 @@ onUnmounted(() => {
           <Button size="small" :aria-label="t('map.zoomOut')" @click="zoomBy(-1)"><Glyph name="zoom-out" /></Button>
         </div>
         <Button class="fit" size="small" @click="fitAll"><Glyph name="focus-2" />{{ t('map.fitAll') }}</Button>
-        <DateRange v-model="range" :photos="dated" :count="filtered.length" :open-signal="timeSignal" />
+        <DateRange v-model="range" v-model:open="timeOpen" :photos="dated" :count="filtered.length" />
       </div>
     </div>
     <aside v-if="focusPhotos.length" class="map-detail" :aria-label="t('map.previewAria')" @keydown.esc.stop.prevent="closePreview">

@@ -77,7 +77,7 @@ export const zhCN = {
   'dateRange.aria': '地图时间线', 'dateRange.filtered': '已按日期筛选', 'dateRange.expand': '展开地图时间线',
   'dateRange.rangeAria': '拍摄日期范围', 'dateRange.title': '时间线',
   'dateRange.meta': '{count}/{total} 张照片 · 滚轮缩放时间轴',
-  'dateRange.clear': '清除时间筛选', 'dateRange.chartAria': '拖动选择日期，滚轮缩放时间线',
+  'dateRange.clear': '清除时间筛选', 'dateRange.close': '关闭时间线', 'dateRange.chartAria': '拖动选择日期，滚轮缩放时间线',
   'dateRange.start': '起始日期', 'dateRange.end': '结束日期',
   'vector.aria': '高德矢量照片地图',
   'vector.pinTitle': '{count} 张 · 查看照片',

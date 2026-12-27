@@ -79,7 +79,7 @@ export const en: Record<MessageKey, string> = {
   'dateRange.aria': 'Map timeline', 'dateRange.filtered': 'Filtered by date', 'dateRange.expand': 'Expand map timeline',
   'dateRange.rangeAria': 'Capture date range', 'dateRange.title': 'Timeline',
   'dateRange.meta': '{count}/{total} photos · Scroll to zoom the timeline',
-  'dateRange.clear': 'Clear date filter', 'dateRange.chartAria': 'Drag to select dates, scroll to zoom the timeline',
+  'dateRange.clear': 'Clear date filter', 'dateRange.close': 'Close timeline', 'dateRange.chartAria': 'Drag to select dates, scroll to zoom the timeline',
   'dateRange.start': 'Start date', 'dateRange.end': 'End date',
   'vector.aria': 'Amap vector photo map',
   'vector.pinTitle': '{count} photos · View photos',

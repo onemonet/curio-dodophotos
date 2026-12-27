@@ -5,8 +5,9 @@ import { clamp, dateOf, dayNumber, histogram, timeIndex, zoomDays, type DateSpan
 import Glyph from '../../Glyph.vue'
 import { t } from '../../lib/useT.ts'
 
-const props = defineProps<{photos: GeoPhoto[], count: number, openSignal?: number}>()
+const props = defineProps<{photos: GeoPhoto[], count: number}>()
 const range = defineModel<DateSpan>()
+const open = defineModel<boolean>('open', { default: false })
 const full = computed(() => timeIndex(props.photos))
 const zoom = ref<WindowDays>()
 const view = computed(() => zoom.value ?? full.value)
@@ -26,12 +27,7 @@ const selection = computed(() => {
   const width = Math.max(1, max - min)
   return {from: clamp((start-min)/width), to: clamp((end-min)/width)}
 })
-const pinned = ref(false), hover = ref(false)
-let hideTimer: number | undefined
-function show() { clearTimeout(hideTimer); hover.value = true }
-function hide() { hideTimer = window.setTimeout(() => { hover.value = false }, 140) }
-watch(() => props.openSignal, signal => { if (signal) pinned.value = true })
-const expanded = computed(() => pinned.value || hover.value || !!draft.value)
+const expanded = computed(() => open.value || !!draft.value)
 let gesture: {id: number, start: string} | undefined
 function cancel() { gesture = undefined; draft.value = undefined }
 watch(full, () => { zoom.value = undefined; cancel() })
@@ -71,22 +67,29 @@ function wheel(e: WheelEvent) {
   if (!view.value || !full.value || gesture || !e.deltaY) return
   zoom.value = zoomDays(full.value, view.value, clamp((ratio(e) * 720 - 14) / 692), e.deltaY < 0 ? .8 : 1.25)
 }
-function close() { pinned.value = hover.value = false; cancel() }
+function close() {
+  open.value = false
+  cancel()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+function toggle() { if (expanded.value) close(); else open.value = true }
 </script>
 
 <template>
   <div v-if="full && chart && (full.days.length > 1 || range)" class="date-zone"
-    @mouseenter="show" @mouseleave="hide" @keydown.esc.stop.prevent="close">
+    @keydown.esc.stop.prevent="close">
     <button class="date-handle" type="button" :aria-label="t('dateRange.aria')" :title="t(range ? 'dateRange.filtered' : 'dateRange.expand')"
-      :class="{filtered:range}" :aria-expanded="expanded" @click="pinned = !pinned" @focusin="hover = true">
+      :class="{filtered:range}" :aria-expanded="expanded" @click="toggle">
       <span v-if="range">{{ range.start }} — {{ range.end }}</span>
     </button>
-    <section v-show="expanded" class="date-pop ui-popover" :aria-label="t('dateRange.rangeAria')" @focusin="pinned = true">
+    <section v-show="expanded" class="date-pop ui-popover" :aria-label="t('dateRange.rangeAria')">
       <header>
         <span class="date-title"><Glyph name="clock" />{{ t('dateRange.title') }}</span>
         <small>{{ t('dateRange.meta', { count, total: photos.length }) }}</small>
         <button type="button" :aria-label="t('dateRange.clear')" :title="t('dateRange.clear')" :disabled="!range"
-          @click="zoom = range = undefined"><Glyph name="x" /></button>
+          @click="zoom = range = undefined"><Glyph name="refresh" /></button>
+        <button type="button" :aria-label="t('dateRange.close')" :title="t('dateRange.close')"
+          @click="close"><Glyph name="x" /></button>
       </header>
       <svg class="date-chart" viewBox="0 0 720 92" preserveAspectRatio="none" role="img" :aria-label="t('dateRange.chartAria')"
         @pointerdown.prevent="begin" @pointermove="move" @pointerup="end" @pointercancel="cancel"
