@@ -20,7 +20,7 @@ import IconButton from './ui/IconButton.vue'
 
 const props = defineProps<{
   list: ReturnType<typeof photoList>, active: boolean, settings: Settings,
-  location?: { lat: number, lon: number }
+  location?: { lat: number, lon: number, id?: string }
 }>()
 const emit = defineEmits<{ locate: [location: { lat: number, lon: number }] }>()
 const pins = shallowRef<Cluster[]>([])
@@ -48,6 +48,14 @@ const shownLenses = computed(() => {
 const focusPhotos = shallowRef<GeoPhoto[]>([])
 const focusIds = computed(() => new Set(focusPhotos.value.map(p => p.id)))
 const selected = shallowRef<GeoPhoto>()
+// Pin shown in accent: selected group/photo, or the photo located from Explore.
+const locatedId = ref<string | undefined>(props.location?.id) // MapPane may mount after locate
+const highlightIds = computed(() => {
+  const ids = new Set(focusIds.value)
+  if (selected.value) ids.add(selected.value.id)
+  if (locatedId.value) ids.add(locatedId.value)
+  return ids
+})
 const range = ref<DateSpan>()
 const dated = computed(() => photos.filter(p =>
   (!yearSel.value.length || yearSel.value.includes(photoDay(p)?.slice(0, 4) ?? '')) &&
@@ -94,6 +102,7 @@ function zoomGroup() {
   else map?.focus(lat, lon, true)
 }
 function showPhotos(items: GeoPhoto[]) {
+  locatedId.value = undefined
   focusPhotos.value = items
   selected.value = undefined
   if (items.length === 1) focusPhoto(items[0])
@@ -101,6 +110,7 @@ function showPhotos(items: GeoPhoto[]) {
 function closePreview() {
   focusPhotos.value = []
   selected.value = undefined
+  locatedId.value = undefined
 }
 function resetFilters() {
   yearSel.value = cameraSel.value = lensSel.value = []
@@ -159,7 +169,7 @@ onMounted(() => {
   window.addEventListener('resize', resize)
   window.addEventListener('curio-theme', redraw)
 })
-watch(() => props.location, () => { resetFilters(); closePreview() })
+watch(() => props.location, () => { resetFilters(); closePreview(); locatedId.value = props.location?.id })
 watch(filtered, points => {
   const allowed = new Set(points.map(p => p.id))
   if (focusPhotos.value.length) focusPhotos.value = focusPhotos.value.filter(p => allowed.has(p.id))
@@ -216,12 +226,12 @@ onUnmounted(() => {
           :key="settings.amapJsKey + '|' + settings.amapSecurityCode"
           :api-key="settings.amapJsKey" :security="settings.amapSecurityCode"
           :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
-          :active="active" :location="location" :selected-ids="focusIds" @fail="vectorError = $event"
+          :active="active" :location="location" :selected-ids="highlightIds" @fail="vectorError = $event"
           @pick="showPhotos" />
         <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
         <div v-if="settings.photoPins && !vector" class="map-pins">
           <button v-for="pin in pins" :key="pin.points[0].id" type="button" class="map-pin"
-            :class="{selected: pin.points.some(p => focusIds.has(p.id)), multi: pin.points.length > 1}"
+            :class="{selected: pin.points.some(p => highlightIds.has(p.id)), multi: pin.points.length > 1}"
             :style="{ left: pin.x + 'px', top: pin.y + 'px' }"
             :title="pin.points.length > 1 ? t('map.pinTitle', { count: pin.points.length }) : pin.points[0].name"
             :aria-label="pin.points.length > 1 ? t('map.pinAria', { count: pin.points.length }) : pin.points[0].name"

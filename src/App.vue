@@ -77,7 +77,7 @@ async function closeSettings() {
 const tab = ref<TabName>('timeline')
 const visible = ref(true)
 const search = ref('')
-const location = shallowRef<{ lat: number, lon: number }>()
+const location = shallowRef<{ lat: number, lon: number, id?: string }>()
 const fresh = () => ({ timeline: photoList(), explore: photoList(), map: photoList(), people: photoList() })
 const pages = shallowRef(fresh())
 const current = computed(() => pages.value[tab.value])
@@ -141,8 +141,8 @@ function refresh() {
   void load('timeline')
   if (tab.value !== 'timeline') void load(tab.value)
 }
-function goToPlace(place: { lat: number, lon: number }) {
-  location.value = { lat: place.lat, lon: place.lon }
+function goToPlace(place: { lat: number, lon: number, id?: string }) {
+  location.value = { lat: place.lat, lon: place.lon, id: place.id }
   tab.value = 'map'
 }
 

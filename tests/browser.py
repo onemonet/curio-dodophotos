@@ -349,7 +349,22 @@ with sync_playwright() as pw:
     wait('document.querySelector(".map-pin img")?.src')
     assert css('.map-pin').first.bounding_box()['width'] > 0
     expect(css('.map-pin b').first).to_have_text('227')
-    css('.map-pin').first.click()
+    btn('显示全部').click()
+    wait('document.querySelectorAll(".map-pin").length >= 2')
+    # White 3px frame, no gap; located pin (from Explore place) in accent.
+    pin_style = ev('''(() => { const pins=[...document.querySelectorAll(".map-pin")];
+      const cs=e=>getComputedStyle(e);
+      return { normal: pins.filter(e=>!e.classList.contains("selected")).map(e=>[cs(e).borderTopWidth,cs(e).borderTopColor]),
+        located: pins.filter(e=>e.classList.contains("selected")).map(e=>cs(e).borderTopColor),
+        accent: cs(document.documentElement).getPropertyValue("--accent").trim() } })()''')
+    assert pin_style['normal'] and all(w=='3px' and c=='rgb(255, 255, 255)' for w,c in pin_style['normal']), pin_style
+    assert pin_style['located'] == ['rgb(22, 103, 188)'], pin_style  # mock --accent
+    pin_box = css('.map-pin').first.bounding_box()
+    css('.map-pin').first.hover()
+    page.wait_for_timeout(120)
+    assert css('.map-pin').first.bounding_box() == pin_box  # hover does not enlarge
+    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-marker-white.png')
+    css('.map-pin.selected').first.click()
     wait('document.querySelector(".map-detail .photo")')
     rail = css('.map-detail .map-timeline-track')
     expect(rail).to_have_attribute('role','slider')

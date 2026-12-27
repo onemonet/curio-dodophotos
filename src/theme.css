@@ -1,6 +1,9 @@
 /* Unlayered Curio tokens override the OpenVue preset in both modes. */
 :root {
   --radius: calc(8px * var(--r, 1));
+  /* Photo pins sit on map tiles: white frame (MAP_COLORS.pinStroke), accent only when selected/located. */
+  --pin-border: #fff;
+  --pin-border-width: 3px;
   --p-primary-color: var(--accent);
   --p-primary-hover-color: var(--accent-hover);
   --p-primary-active-color: var(--accent);

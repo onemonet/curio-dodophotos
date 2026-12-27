@@ -15,7 +15,7 @@ import EmptyState from './ui/EmptyState.vue'
 import type { MessageKey } from './locales/zh-CN.ts'
 
 const props = defineProps<{ photos: Photo[], fallback: boolean, scope: string, settings: Settings }>()
-defineEmits<{ locate: [place: { lat: number, lon: number }] }>()
+defineEmits<{ locate: [place: { lat: number, lon: number, id?: string }] }>()
 const today = new Date()
 const years = onThisDay(props.photos, today)
 // Places grouped by city (Pixcall parity): 0.005° cells are reverse-geocoded
@@ -117,7 +117,7 @@ if (props.photos.length) void cameras()
       <p v-if="!places.length">{{ gpsHint() }}</p>
       <div v-else class="places">
         <button v-for="place in places.slice(0, 24)" :key="place.key" type="button" class="place"
-          :title="t('explore.viewOnMap')" @click="$emit('locate', place)">
+          :title="t('explore.viewOnMap')" @click="$emit('locate', { lat: place.lat, lon: place.lon, id: place.cover.id })">
           <img v-thumb :data-id="place.cover.id" alt="" loading="lazy" draggable="false">
           <span>{{ place.label }}<small>{{ t('common.photos', { count: place.count }) }}</small></span>
         </button>
