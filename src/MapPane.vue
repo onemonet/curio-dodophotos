@@ -82,6 +82,7 @@ const vectorError = ref('')
 const vector = computed(() => style.value !== 'offline' && !!props.settings.amapJsKey && !vectorError.value)
 const vectorMap = ref<InstanceType<typeof VectorMap>>()
 watch(() => [props.settings.amapJsKey, props.settings.amapSecurityCode], () => { vectorError.value = '' })
+watch(() => props.settings.photoPins, () => update())
 watch(() => [props.settings.mapSource, props.settings.mapStyle], () => {
   style.value = props.settings.mapSource === 'offline' ? 'offline' : props.settings.mapStyle
 }, { immediate: true })
@@ -132,6 +133,7 @@ function update() {
     map.setPoints(filtered.value)
   }
   map.paused = false
+  map.photoPins = props.settings.photoPins
   map.setStyle(style.value)
   if (props.location && lastLocation !== props.location) {
     lastLocation = props.location

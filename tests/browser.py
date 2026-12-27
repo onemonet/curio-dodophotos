@@ -359,11 +359,17 @@ with sync_playwright() as pw:
         accent: cs(document.documentElement).getPropertyValue("--accent").trim() } })()''')
     assert pin_style['normal'] and all(w=='3px' and c=='rgb(255, 255, 255)' for w,c in pin_style['normal']), pin_style
     assert pin_style['located'] == ['rgb(22, 103, 188)'], pin_style  # mock --accent
+    # Triangular tail 14x8px; white normally, accent when selected/located.
+    tail = ev('''(() => [...document.querySelectorAll(".map-pin")].map(e => {
+      const a=getComputedStyle(e,"::after");
+      return [e.classList.contains("selected"), a.borderTopWidth, a.borderLeftWidth, a.borderTopColor] }))()''')
+    assert tail and all(t[1]=='8px' and t[2]=='7px' for t in tail), tail
+    assert all(t[3]==('rgb(22, 103, 188)' if t[0] else 'rgb(255, 255, 255)') for t in tail), tail
     pin_box = css('.map-pin').first.bounding_box()
     css('.map-pin').first.hover()
     page.wait_for_timeout(120)
     assert css('.map-pin').first.bounding_box() == pin_box  # hover does not enlarge
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-marker-white.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-marker-tail.png')
     css('.map-pin.selected').first.click()
     wait('document.querySelector(".map-detail .photo")')
     rail = css('.map-detail .map-timeline-track')

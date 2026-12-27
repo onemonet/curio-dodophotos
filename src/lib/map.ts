@@ -44,6 +44,9 @@ export class PhotoMap {
   private onMove: (points: GeoPhoto[]) => void
   private style: MapStyle | 'offline'
   onPins?: (clusters: Cluster[]) => void
+  // When DOM photo pins are shown they replace the canvas cluster circles;
+  // drawing both leaves a semicircle peeking out under each pin.
+  photoPins = false
   private points: Point[] = []
   private center: Pair = [35, 105]
   private zoom = 4
@@ -222,7 +225,7 @@ export class PhotoMap {
     ).map(c => ({ x: c.x - originX, y: c.y - originY, points: c.items }))
     this.onPins?.(this.clusters)
     const accent = styles.getPropertyValue('--accent') || MAP_COLORS.fallbackAccent;
-    for (const c of this.clusters) {
+    for (const c of this.photoPins ? [] : this.clusters) {
       const r = c.points.length === 1 ? 7 : Math.min(12 + Math.log10(c.points.length) * 6, 24);
       ctx.beginPath();
       ctx.arc(c.x, c.y, r, 0, Math.PI * 2);

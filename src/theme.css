@@ -4,6 +4,9 @@
   /* Photo pins sit on map tiles: white frame (MAP_COLORS.pinStroke), accent only when selected/located. */
   --pin-border: #fff;
   --pin-border-width: 3px;
+  /* Small triangular tail pointing at the exact coordinate (14x8px). */
+  --pin-tail-half: 7px;
+  --pin-tail-height: 8px;
   --p-primary-color: var(--accent);
   --p-primary-hover-color: var(--accent-hover);
   --p-primary-active-color: var(--accent);

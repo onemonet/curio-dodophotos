@@ -103,7 +103,8 @@ function draw() {
       })
       markers.push(new api.Marker({
         position, content: button, anchor: 'top-left',
-        offset: new api.Pixel(props.photoPins ? (count > 1 ? -34 : -24) : -8, props.photoPins ? (count > 1 ? -56 : -36) : -8),
+        // Offset so the tail tip (height 8, overlapping the 3px frame) sits on the coordinate.
+        offset: new api.Pixel(props.photoPins ? (count > 1 ? -34 : -24) : -8, props.photoPins ? (count > 1 ? -73 : -53) : -8),
       }))
     }
     if (markers.length) map.add(markers)
