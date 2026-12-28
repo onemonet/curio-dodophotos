@@ -29,15 +29,7 @@ const tabs = [
   { key: 'map', labelKey: 'tab.map', icon: 'map' },
   { key: 'people', labelKey: 'tab.people', icon: 'users' },
 ] as const satisfies readonly { key: TabName, labelKey: MessageKey, icon: string }[]
-const expanded = ref(false)
-const toggleLabel = computed(() => t(expanded.value ? 'app.collapseSidebar' : 'app.expandSidebar'))
-function closeOverlay() {
-  if (expanded.value && window.matchMedia('(max-width: 640px)').matches) expanded.value = false
-}
-function navigate(key: TabName) {
-  tab.value = key
-  closeOverlay()
-}
+function navigate(key: TabName) { tab.value = key }
 function moveFocus(event: KeyboardEvent, index: number) {
   const last = tabs.length - 1
   let next: number
@@ -58,7 +50,6 @@ const preferences = ref<InstanceType<typeof Settings>>()
 const editing = ref(false)
 const closing = ref(false)
 function openSettings() {
-  closeOverlay()
   editing.value = true
   dialog.value?.showModal()
 }
@@ -145,6 +136,11 @@ function goToPlace(place: { lat: number, lon: number, id?: string }) {
   location.value = { lat: place.lat, lon: place.lon, id: place.id }
   tab.value = 'map'
 }
+const personTarget = ref<string>()
+function goToPeople(personId?: string) {
+  personTarget.value = personId
+  tab.value = 'people'
+}
 
 watch(() => settings.value.faceEnabled, enabled => {
   pages.value = { ...pages.value, people: photoList() }
@@ -200,17 +196,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="album" :class="{ paused: !visible }" @keydown.esc="expanded = false">
-    <div v-if="expanded" class="sidebar-shade" @click="expanded = false"></div>
-    <nav class="sidebar" :class="{ expanded }" :aria-label="t('app.mainNav')">
-      <div class="sidebar-head">
-        <div v-if="expanded" class="brand"><Glyph name="library-photo" />DodoPhotos</div>
-        <button type="button" class="side-button" :aria-label="toggleLabel"
-          :aria-expanded="expanded" aria-controls="views" @click="expanded = !expanded">
-          <Glyph :name="expanded ? 'layout-sidebar-left-collapse' : 'layout-sidebar-left-expand'" />
-          <span class="side-label">{{ toggleLabel }}</span>
-        </button>
-      </div>
+  <div class="album" :class="{ paused: !visible }">
+    <nav class="sidebar" :aria-label="t('app.mainNav')">
+      <div class="sidebar-head"><div class="brand" title="DodoPhotos"><Glyph name="library-photo" /></div></div>
       <div id="views" role="tablist" :aria-label="t('app.views')" aria-orientation="vertical">
         <button v-for="(item, i) in tabs" :id="'tab-' + item.key" :key="item.key" type="button" class="side-button"
           role="tab" :aria-controls="'pane-' + item.key" :aria-selected="tab === item.key" :tabindex="tab === item.key ? 0 : -1"
@@ -226,7 +214,7 @@ onUnmounted(() => {
         </button>
       </div>
     </nav>
-    <div class="workspace" @focusin="closeOverlay">
+    <div class="workspace">
       <!-- Map keeps the full height: its search/filter/refresh float over the map. -->
       <header v-if="tab !== 'map'" class="top">
         <button v-if="album?.key" type="button" class="scope-chip" :title="t('app.albumScopeTitle', { label: album.label })"
@@ -260,9 +248,9 @@ onUnmounted(() => {
           <Timeline v-if="item.key === 'timeline'" :list="pages.timeline" :search="search"
             :active="tab === item.key && visible" @more="load('timeline')" />
           <Explore v-else-if="item.key === 'explore'" :scope="album.query" :photos="pages.explore.photos" :fallback="pages.explore.fallback"
-            :settings="settings" @locate="goToPlace" />
+            :settings="settings" @locate="goToPlace" @people="goToPeople" @places="tab = 'map'" />
           <People v-else-if="item.key === 'people'" :list="pages.people" :active="tab === 'people' && visible" :settings="settings"
-            @more="load('people')" />
+            :initial-person="personTarget" @more="load('people')" />
           <MapPane v-else :list="pages.map" :active="tab === 'map' && visible" :settings="settings"
             :location="location" :scope-label="album.key ? album.label : undefined"
             @locate="goToPlace" @refresh="refresh" @open-settings="openSettings" />

@@ -17,7 +17,7 @@ import { LIMITS } from '../../lib/config.ts'
 import { t } from '../../lib/useT.ts'
 import EmptyState from '../../ui/EmptyState.vue'
 
-const props = defineProps<{ list: ReturnType<typeof photoList>, active: boolean, settings: Settings }>()
+const props = defineProps<{ list: ReturnType<typeof photoList>, active: boolean, settings: Settings, initialPerson?: string }>()
 const emit = defineEmits<{ more: [] }>()
 const photos = computed(() => props.list.photos)
 const groups = shallowRef<Person[]>([])
@@ -212,6 +212,12 @@ function portrait(group: Person) {
   return { width: aspect * 100 / size + '%', height: 100 / size + '%', transform: `translate(${-cx * 100}%,${-cy * 100}%)` }
 }
 watch(() => props.active, value => { if (!value) controller?.abort() })
+// Jumped here from Explore's people row: open that person once groups load.
+watch([() => props.initialPerson, groups], ([id]) => {
+  if (!id) return
+  const group = groups.value.find(g => g.id === id)
+  if (group) { selected.value = group.id; name.value = group.name }
+}, { immediate: true })
 onUnmounted(() => { disposed = true; controller?.abort() })
 </script>
 

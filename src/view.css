@@ -1,12 +1,10 @@
 :root.curio-kit body { padding: 0; }
 html, body, #root, .album { height: 100%; overflow: hidden; }
 .album { display: flex; --pad: clamp(12px, 2vw, 26px); --rail: 60px; font-variant-numeric: tabular-nums; }
-.sidebar { display: flex; flex-direction: column; flex: none; width: var(--rail); transition: width .15s ease;
+.sidebar { display: flex; flex-direction: column; flex: none; width: var(--rail);
   overflow: hidden auto; scrollbar-width: thin; border-right: 1px solid var(--border-subtle); background: var(--panel); }
-.sidebar.expanded { --rail: 184px; }
 .sidebar-head, .brand, .sidebar .side-button { display: flex; align-items: center; white-space: nowrap; }
 .sidebar-head { flex: none; height: 48px; justify-content: center; border-bottom: 1px solid var(--border-subtle); }
-.expanded .sidebar-head { justify-content: space-between; padding-inline: 12px 8px; }
 .brand { min-width: 0; overflow: hidden; gap: 7px; font-size: 14px; font-weight: 600; }
 .brand svg { width: 28px; height: 28px; padding: 4px; border-radius: var(--radius); color: var(--accent-text); background: var(--accent); }
 .sidebar [role=tablist], .sidebar-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 4px; }
@@ -15,18 +13,15 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .sidebar .side-button { justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0;
   border-radius: var(--radius); background: transparent; color: var(--text-muted); }
 .sidebar .side-button svg { width: 18px; height: 18px; }
-.sidebar:not(.expanded) .side-label, .sidebar-head .side-label { display: none; }
-.sidebar:not(.expanded) .side-button:is(:hover, :focus-visible) .side-label,
-.sidebar.expanded .sidebar-head .side-button:is(:hover, :focus-visible) .side-label {
+.sidebar .side-label { display: none; }
+.sidebar .side-button:is(:hover, :focus-visible) .side-label {
   display: block; position: fixed; z-index: 5; left: calc(var(--rail) + 6px); pointer-events: none;
   background: var(--text); color: var(--panel); border-radius: var(--radius); padding: 5px 9px; font-size: .9rem; font-weight: 400; }
-.expanded :is([role=tablist], .sidebar-foot) .side-button { justify-content: flex-start; gap: 12px; width: 100%; padding-inline: 12px; }
 .sidebar .side-button:hover { background: var(--hover); color: var(--text); }
 .sidebar .side-button[aria-selected=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-weight: 600; }
 .sidebar #tab-people { position: relative; margin-top: auto; }
 .sidebar #tab-people::before { content: ''; position: absolute; top: -9px; left: -10px; right: -10px; border-top: 1px solid var(--border-subtle); }
 .sidebar #tab-map { margin-bottom: 12px; }
-.sidebar-shade { display: none; }
 .settings-dialog { width: min(540px, 94vw); max-height: 90vh; padding: 0 8px; color: var(--text); background: var(--panel);
   border-radius: var(--radius); border: 1px solid var(--border); }
 .settings-dialog::backdrop { background: rgb(0 0 0 / 35%); }
@@ -74,7 +69,22 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .explore h3 { font-size: 1rem; font-weight: 550; margin: 12px 0 6px; }
 .explore p { color: var(--text-muted); margin: 10px 0 2px; }
 .mini { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-.places { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(228px, 100%), 1fr)); }
+.row-scroll { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.view-all { margin-left: auto; border: 0; background: transparent; color: var(--accent);
+  font: inherit; font-size: .92rem; cursor: pointer; padding: 4px 6px; }
+.view-all:hover { text-decoration: underline; }
+.person-chip { display: grid; justify-items: center; gap: 3px; flex: none; width: 104px; padding: 6px 2px;
+  border: 0; background: transparent; color: var(--text); border-radius: var(--radius); cursor: pointer; }
+.person-chip:hover { background: var(--hover); }
+.person-chip .portrait { width: 88px; max-width: 88px; }
+.person-chip strong { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92rem; }
+.place-chip { display: grid; gap: 6px; flex: none; width: 148px; padding: 6px; text-align: left;
+  border: 1px solid var(--border-subtle); background: var(--surface); color: var(--text);
+  border-radius: var(--radius); cursor: pointer; font-size: .92rem; }
+.place-chip:hover { background: var(--accent-subtle); border-color: var(--accent-border); }
+.place-chip img { width: 100%; height: 96px; object-fit: cover; border-radius: calc(5px * var(--r, 1)); background: var(--surface-2); }
+.place-chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.place-chip small { display: block; }
 .place { display: flex; align-items: center; gap: 10px; text-align: left; padding: 7px; background: var(--surface);
   border: 1px solid var(--border-subtle); border-radius: var(--radius); font-size: .96rem; }
 .place img { width: 56px; height: 56px; border-radius: calc(5px * var(--r, 1)); background: var(--surface-2); }
@@ -95,7 +105,6 @@ html, body, #root, .album { height: 100%; overflow: hidden; }
 .map-area .fit:hover { background: var(--surface-2); }
 @media (max-width: 640px) {
   .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 4; }
-  .sidebar-shade { display: block; position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / 25%); }
   .workspace { margin-left: var(--rail); }
 }
 .scope-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: min(320px, 55vw);
