@@ -3,10 +3,12 @@ import { FACE_MODEL_DOWNLOAD_SOURCE_IDS, FACE_MODEL_IDS, type FaceModelDownloadS
 
 export type TabName = 'timeline' | 'explore' | 'map' | 'people'
 export type MapStyle = 'road' | 'satellite' | 'road-labels-off'
+export type MapBasemap = 'amap-road' | 'amap-satellite' | 'amap-nolabels' | 'osm' | 'carto-light' | 'carto-dark' | 'esri-satellite' | 'offline'
+export const MAP_BASEMAPS: MapBasemap[] = ['amap-road','amap-satellite','amap-nolabels','osm','carto-light','carto-dark','esri-satellite','offline']
 export type { FaceModelDownloadSource, FaceModelId, LanguagePref }
 export type Settings = {
   language: LanguagePref, defaultTab: TabName, pageSize: number, mapStyle: MapStyle, extractorEnabled: boolean,
-  mapSource: 'amap' | 'offline', photoPins: boolean, faceEnabled: boolean,
+  mapSource: 'amap' | 'offline', mapBasemap: MapBasemap, photoPins: boolean, faceEnabled: boolean,
   amapWebServiceKey: string, placeNamesEnabled: boolean,
   amapJsKey: string, amapSecurityCode: string,
   faceModel: FaceModelId, faceModelSource: FaceModelDownloadSource,
@@ -22,7 +24,7 @@ function settingNumber(value: unknown, fallback: number, min: number, max: numbe
 
 export function normalizeSettings(raw?: Record<string, unknown> | null): Settings {
   const {
-    language, defaultTab, pageSize, mapStyle, extractorEnabled, mapSource, photoPins, faceEnabled,
+    language, defaultTab, pageSize, mapStyle, extractorEnabled, mapSource, mapBasemap, photoPins, faceEnabled,
     amapWebServiceKey, placeNamesEnabled, amapJsKey, amapSecurityCode,
     faceModel, faceModelSource, faceMinDetection, faceMaxDistance, faceMinCount,
   } = raw ?? {}
@@ -33,6 +35,9 @@ export function normalizeSettings(raw?: Record<string, unknown> | null): Setting
     mapStyle: mapStyle === 'satellite' || mapStyle === 'road-labels-off' ? mapStyle : 'road',
     extractorEnabled: extractorEnabled !== false,
     mapSource: mapSource === 'offline' ? 'offline' : 'amap',
+    mapBasemap: MAP_BASEMAPS.includes(mapBasemap as MapBasemap) ? mapBasemap as MapBasemap
+      : mapSource === 'offline' ? 'offline'
+      : mapStyle === 'satellite' ? 'amap-satellite' : mapStyle === 'road-labels-off' ? 'amap-nolabels' : 'amap-road',
     photoPins: photoPins !== false,
     faceEnabled: faceEnabled === true,
     amapWebServiceKey: settingText(amapWebServiceKey),

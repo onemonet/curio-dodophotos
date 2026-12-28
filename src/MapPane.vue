@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } fr
 import { curio } from './curio.ts'
 import Button from 'openvue/button'
 import { PhotoMap, type Cluster } from './lib/map.ts'
-import type { MapStyle, Settings } from './lib/settings.ts'
+import { MAP_BASEMAPS, type MapBasemap, type MapStyle, type Settings } from './lib/settings.ts'
 import { hasGps, photoDay, type GeoPhoto } from './lib/logic.ts'
 import { gpsHint, type photoList } from './photos.ts'
 import { vThumb } from './thumbnails.ts'
@@ -79,15 +79,15 @@ const address = computed(() => {
     lon: items.reduce((sum,p) => sum + p.fields.gps_lon, 0) / items.length,
   }
 })
-const style = ref<MapStyle | 'offline'>('road')
+const style = ref<MapBasemap>('amap-road')
 const vectorError = ref('')
-const vector = computed(() => style.value !== 'offline' && !!props.settings.amapJsKey && !vectorError.value)
+const vector = computed(() => style.value.startsWith('amap-') && !!props.settings.amapJsKey && !vectorError.value)
+const vectorStyle = computed<MapStyle>(() =>
+  style.value === 'amap-satellite' ? 'satellite' : style.value === 'amap-nolabels' ? 'road-labels-off' : 'road')
 const vectorMap = ref<InstanceType<typeof VectorMap>>()
 watch(() => [props.settings.amapJsKey, props.settings.amapSecurityCode], () => { vectorError.value = '' })
 watch(() => props.settings.photoPins, () => update())
-watch(() => [props.settings.mapSource, props.settings.mapStyle], () => {
-  style.value = props.settings.mapSource === 'offline' ? 'offline' : props.settings.mapStyle
-}, { immediate: true })
+watch(() => props.settings.mapBasemap, () => { style.value = props.settings.mapBasemap }, { immediate: true })
 const canvas = ref<HTMLCanvasElement>()
 let map: PhotoMap | undefined
 let lastLocation: typeof props.location
@@ -223,7 +223,7 @@ onUnmounted(() => {
         <VectorMap v-if="vector" ref="vectorMap"
           :key="settings.amapJsKey + '|' + settings.amapSecurityCode"
           :api-key="settings.amapJsKey" :security="settings.amapSecurityCode"
-          :points="filtered" :map-style="style === 'offline' ? 'road' : style" :photo-pins="settings.photoPins"
+          :points="filtered" :map-style="vectorStyle" :photo-pins="settings.photoPins"
           :active="active" :location="location" :selected-ids="highlightIds" @fail="vectorError = $event"
           @pick="showPhotos" />
         <canvas v-else ref="canvas" :aria-label="t('map.canvasAria')"></canvas>
@@ -280,15 +280,14 @@ onUnmounted(() => {
                 <button v-if="scopeLabel" type="button" class="map-scope" :title="t('app.albumScopeTitle', { label: scopeLabel })"
                   @click="emit('openSettings')"><Glyph name="folder" />{{ scopeLabel }}</button>
               </span>
-              <select v-model="style" class="map-style" :aria-label="t('map.styleAria')" :title="t('map.styleTitle')">
-                <option value="road">{{ t('map.styleRoad') }}</option><option value="satellite">{{ t('map.styleSatellite') }}</option>
-                <option value="road-labels-off">{{ t('map.styleNoLabels') }}</option><option value="offline">{{ t('map.styleOffline') }}</option>
+              <select v-model="style" class="map-style" :aria-label="t('map.styleAria')" :title="t('map.styleTitle')" @change="update">
+                <option v-for="b in MAP_BASEMAPS" :key="b" :value="b">{{ t(('map.basemap.' + b) as never) }}</option>
               </select>
               <Button :label="t('map.clearFilters')" variant="text" size="small" :disabled="!filtering" @click="resetFilters" />
             </footer>
           </section>
         </div>
-        <div v-if="vectorError && style !== 'offline' && settings.amapJsKey" class="map-warning" role="status">
+        <div v-if="vectorError && style.startsWith('amap-') && settings.amapJsKey" class="map-warning" role="status">
           {{ t('map.vectorFallback', { error: vectorError }) }}
           <button type="button" @click="vectorError = ''">{{ t('map.retryVector') }}</button>
         </div>

@@ -35,20 +35,24 @@ test('设置默认值、取整、钳制与显式关闭', () => {
   assert.equal(normalizeSettings({amapJsKey:' JS ',amapSecurityCode:' SEC '}).amapJsKey, 'JS')
   assert.equal(normalizeSettings({amapJsKey:' JS ',amapSecurityCode:' SEC '}).amapSecurityCode, 'SEC')
   assert.deepEqual(normalizeSettings({ defaultTab:'x', pageSize:0, mapStyle:'x', extractorEnabled:0 }),
-    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
+    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',mapBasemap:'amap-road',photoPins:true,faceEnabled:false,
       amapWebServiceKey:'',amapJsKey:'',amapSecurityCode:'',placeNamesEnabled:false,faceModel:'builtin',faceModelSource:'huggingface',
       faceMinDetection:0.7,faceMaxDistance:0.5,faceMinCount:3})
   assert.deepEqual(normalizeSettings({ amapWebServiceKey:' SERVICE ',placeNamesEnabled:true,
     faceModel:'buffalo_s',faceModelSource:'hfMirror',faceMinDetection:0.33,faceMaxDistance:0.42,faceMinCount:8 }),
-    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',photoPins:true,faceEnabled:false,
+    {language:'auto',defaultTab:'timeline',pageSize:500,mapStyle:'road',extractorEnabled:true,mapSource:'amap',mapBasemap:'amap-road',photoPins:true,faceEnabled:false,
       amapWebServiceKey:'SERVICE',amapJsKey:'',amapSecurityCode:'',placeNamesEnabled:true,faceModel:'buffalo_s',faceModelSource:'hfMirror',
       faceMinDetection:0.33,faceMaxDistance:0.42,faceMinCount:8})
   assert.deepEqual(normalizeSettings({ amapWebServiceKey:'  ',placeNamesEnabled:'true',
     faceModel:'unknown',faceModelSource:'private',faceMinDetection:3,faceMaxDistance:-1,faceMinCount:1 }),
     {...normalizeSettings(),faceMinDetection:1,faceMaxDistance:0,faceMinCount:3})
   assert.deepEqual([-1, 100, '222.8', 1200, undefined].map(pageSize => normalizeSettings({pageSize}).pageSize), [100,100,223,1000,500])
-  const valid = {mapSource:'offline',photoPins:false,faceEnabled:true,defaultTab:'explore',pageSize:301,mapStyle:'road-labels-off',extractorEnabled:false}
+  const valid = {mapSource:'offline',mapBasemap:'offline',photoPins:false,faceEnabled:true,defaultTab:'explore',pageSize:301,mapStyle:'road-labels-off',extractorEnabled:false}
   assert.deepEqual(normalizeSettings(valid),{...normalizeSettings(),...valid})
+  assert.equal(normalizeSettings({mapStyle:'satellite'}).mapBasemap,'amap-satellite')
+  assert.equal(normalizeSettings({mapSource:'offline'}).mapBasemap,'offline')
+  assert.equal(normalizeSettings({mapBasemap:'carto-dark'}).mapBasemap,'carto-dark')
+  assert.equal(normalizeSettings({mapBasemap:'bogus'}).mapBasemap,'amap-road')
 })
 test('上海投影偏移及境外恒等', () => {
   const [lat,lon] = wgs84ToGcj02(31.2304,121.4737)

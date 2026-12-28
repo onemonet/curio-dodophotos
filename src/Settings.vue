@@ -7,7 +7,7 @@ import ToggleSwitch from 'openvue/toggleswitch'
 import InputText from 'openvue/inputtext'
 import SelectButton from 'openvue/selectbutton'
 import { curio, message } from './curio.ts'
-import { normalizeSettings, type Settings } from './lib/settings.ts'
+import { MAP_BASEMAPS, normalizeSettings, type Settings } from './lib/settings.ts'
 import { setLanguagePref } from './lib/i18n.ts'
 import { t } from './lib/useT.ts'
 import { LIMITS } from './lib/config.ts'
@@ -17,11 +17,7 @@ const props = defineProps<{ initial?: Settings }>()
 const emit = defineEmits<{ saved: [changes: Partial<Settings>], discard: [] }>()
 
 const tabs = computed(() => (['timeline', 'explore', 'map', 'people'] as const).map(value => ({ label: t('tab.' + value as never), value })))
-const styles = computed(() => [
-  { label: t('settings.styleRoad'), value: 'road' },
-  { label: t('settings.styleSatellite'), value: 'satellite' },
-  { label: t('settings.styleNoLabels'), value: 'road-labels-off' },
-])
+const basemaps = MAP_BASEMAPS
 const languages = computed(() => [
   { label: t('settings.languageAuto'), value: 'auto' },
   { label: '中文', value: 'zh-CN' },
@@ -133,16 +129,13 @@ onUnmounted(() => clearTimeout(timer))
     <div><label for="pageSize">{{ t('settings.pageSize') }} <small>100–1000</small></label>
       <InputText unstyled id="pageSize" v-model="size" type="number" min="100" max="1000" :disabled="!ready" />
     </div>
-    <div><label for="mapSource">{{ t('settings.mapSource') }}</label>
-      <select id="mapSource" v-model="form.mapSource" :disabled="!ready">
-        <option value="amap">{{ t('settings.mapAmap') }}</option><option value="offline">{{ t('settings.mapOffline') }}</option>
+    <div><label for="mapBasemap">{{ t('settings.mapSource') }}</label>
+      <select id="mapBasemap" v-model="form.mapBasemap" :disabled="!ready">
+        <option v-for="b in basemaps" :key="b" :value="b">{{ t(('map.basemap.' + b) as never) }}</option>
       </select>
+      <small>{{ t('settings.mapSourceNote') }}</small>
     </div>
-    <div v-if="form.mapSource === 'amap'"><span id="mapStyle">{{ t('settings.mapStyle') }}</span>
-      <SelectButton v-model="form.mapStyle" :options="styles" aria-labelledby="mapStyle"
-        option-label="label" option-value="value" :allow-empty="false" :disabled="!ready" />
-    </div>
-    <template v-if="form.mapSource === 'amap'">
+    <template v-if="form.mapBasemap.startsWith('amap-')">
       <div><label for="amapJsKey">{{ t('settings.amapJsKey') }}</label>
         <input id="amapJsKey" v-model="form.amapJsKey" type="password" autocomplete="new-password"
           :placeholder="t('settings.amapJsKeyPlaceholder')" :disabled="!ready" />

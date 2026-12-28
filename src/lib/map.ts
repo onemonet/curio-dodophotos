@@ -1,19 +1,39 @@
 import { LIMITS, MAP_COLORS } from './config.ts'
 import { clusterPoints } from './cluster.ts'
-// Minimal slippy map on canvas: Amap (高德) raster tiles, no library.
+// Minimal slippy map on canvas: raster tiles from several basemap
+// sources (Amap, OSM, CARTO, Esri), no library.
 // Leaflet from a CDN would need network + script-src allowances Curio's
 // CSP does not grant plugin pages, so tiles are drawn directly and the
 // tile hosts are declared in plugin.json network[].
 //
-// Photo coordinates are WGS-84 (EXIF GPS); Amap tiles use GCJ-02, so
+// Photo coordinates are WGS-84 (EXIF GPS). Amap tiles use GCJ-02, so
 // markers are converted with the standard offset algorithm before
-// projecting. Outside China the conversion is a no-op.
+// projecting (no-op outside China); OSM/CARTO/Esri tiles are WGS-84
+// and take the coordinates as-is.
 
 const TILE = 256;
 const MIN_ZOOM = 3;
 const MAX_ZOOM = 18;
 
-import type { MapStyle } from './settings.ts'
+import type { MapBasemap } from './settings.ts'
+
+// Tile source registry: URL template, attribution, coordinate system.
+const BASEMAPS: Record<Exclude<MapBasemap,'offline'>, { url: (x:number,y:number,z:number)=>string, credit: string, gcj02: boolean }> = {
+  'amap-road': { gcj02: true, credit: '© 高德地图 Amap',
+    url: (x,y,z) => `https://webrd0${1+Math.abs(x+y)%4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}` },
+  'amap-nolabels': { gcj02: true, credit: '© 高德地图 Amap',
+    url: (x,y,z) => `https://webrd0${1+Math.abs(x+y)%4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x=${x}&y=${y}&z=${z}` },
+  'amap-satellite': { gcj02: true, credit: '© 高德地图 Amap',
+    url: (x,y,z) => `https://webrd0${1+Math.abs(x+y)%4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=6&x=${x}&y=${y}&z=${z}` },
+  osm: { gcj02: false, credit: '© OpenStreetMap',
+    url: (x,y,z) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png` },
+  'carto-light': { gcj02: false, credit: '© OpenStreetMap © CARTO',
+    url: (x,y,z) => `https://basemaps.cartocdn.com/light_all/${z}/${x}/${y}.png` },
+  'carto-dark': { gcj02: false, credit: '© OpenStreetMap © CARTO',
+    url: (x,y,z) => `https://basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png` },
+  'esri-satellite': { gcj02: false, credit: 'Esri World Imagery',
+    url: (x,y,z) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` },
+}
 import type { GeoPhoto } from './logic.ts'
 import { wgs84ToGcj02 } from './gcj02.ts'
 
@@ -42,7 +62,7 @@ export class PhotoMap {
   private ctx: CanvasRenderingContext2D
   private onPick: (points: GeoPhoto[]) => void
   private onMove: (points: GeoPhoto[]) => void
-  private style: MapStyle | 'offline'
+  private style: MapBasemap
   onPins?: (clusters: Cluster[]) => void
   // When DOM photo pins are shown they replace the canvas cluster circles;
   // drawing both leaves a semicircle peeking out under each pin.
@@ -57,7 +77,7 @@ export class PhotoMap {
   private autoFit = true
   paused = false
 
-  constructor(canvas: HTMLCanvasElement, style: MapStyle | 'offline', onPick: (points: GeoPhoto[]) => void,
+  constructor(canvas: HTMLCanvasElement, style: MapBasemap, onPick: (points: GeoPhoto[]) => void,
     onMove: (points: GeoPhoto[]) => void) {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')!
@@ -78,10 +98,15 @@ export class PhotoMap {
     this.clearTiles()
   }
 
+  private display(lat: number, lon: number): Pair {
+    return this.style !== 'offline' && BASEMAPS[this.style].gcj02
+      ? wgs84ToGcj02(lat, lon) : [lat, lon]
+  }
+
   setPoints(points: GeoPhoto[]) {
     this.autoFit = true
     this.points = points.map((p) => {
-      const [lat, lon] = wgs84ToGcj02(p.fields.gps_lat, p.fields.gps_lon);
+      const [lat, lon] = this.display(p.fields.gps_lat, p.fields.gps_lon);
       return { ...p, dLat: lat, dLon: lon };
     });
     this.fit();
@@ -126,25 +151,31 @@ export class PhotoMap {
   }
 
   tileUrl(x: number, y: number, z: number) {
-    if (this.style === 'offline') return ''
-    const sub = 1 + (Math.abs(x + y) % 4);
-    // Amap raster styles: 8 = road map with labels, 7 = road without
-    // labels, 6 = satellite imagery. All on *.is.autonavi.com.
-    const style = { road: 8, 'road-labels-off': 7, satellite: 6 }[this.style] ?? 8;
-    return `https://webrd0${sub}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=${style}&x=${x}&y=${y}&z=${z}`;
+    return this.style === 'offline' ? '' : BASEMAPS[this.style].url(x, y, z)
   }
 
-  setStyle(style: MapStyle | 'offline') {
+  setStyle(style: MapBasemap) {
     if (style === this.style) return;
+    const wasGcj = this.style !== 'offline' && BASEMAPS[this.style].gcj02
     this.style = style;
     this.clearTiles();
+    // Coordinate system changed: reproject points and keep the same
+    // real-world centre by converting through WGS-84.
+    const isGcj = style !== 'offline' && BASEMAPS[style].gcj02
+    if (wasGcj !== isGcj && this.points.length) {
+      const { center, zoom } = this
+      this.setPoints(this.points.map(p => ({ ...p })))
+      this.center = center; this.zoom = zoom; this.autoFit = false
+      this.draw(); this.emitMove()
+      return
+    }
     this.draw();
   }
 
   // Center on a WGS-84 coordinate (e.g. an Explore place group).
   centerOn(lat: number, lon: number, zoom: number) {
     this.autoFit = false
-    this.center = wgs84ToGcj02(lat, lon);
+    this.center = this.display(lat, lon);
     if (zoom) this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
     this.draw();
     this.emitMove();
@@ -246,13 +277,15 @@ export class PhotoMap {
     }
 
     if (this.style === 'offline') return
-    ctx.fillStyle = MAP_COLORS.badgeBg
-    ctx.fillRect(width - 112, height - 20, 112, 20)
-    ctx.fillStyle = MAP_COLORS.badgeText
+    const credit = BASEMAPS[this.style].credit
     ctx.font = '11px sans-serif';
+    const w = Math.ceil(ctx.measureText(credit).width) + 16
+    ctx.fillStyle = MAP_COLORS.badgeBg
+    ctx.fillRect(width - w, height - 20, w, 20)
+    ctx.fillStyle = MAP_COLORS.badgeText
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('© 高德地图 Amap', width - 8, height - 6);
+    ctx.fillText(credit, width - 8, height - 6);
   }
 
   bind() {
