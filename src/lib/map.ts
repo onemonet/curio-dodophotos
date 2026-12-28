@@ -1,14 +1,14 @@
 import { LIMITS, MAP_COLORS } from './config.ts'
 import { clusterPoints } from './cluster.ts'
 // Minimal slippy map on canvas: raster tiles from several basemap
-// sources (Amap, OSM, CARTO, Esri), no library.
+// sources (Amap, OSM, Esri), no library.
 // Leaflet from a CDN would need network + script-src allowances Curio's
 // CSP does not grant plugin pages, so tiles are drawn directly and the
 // tile hosts are declared in plugin.json network[].
 //
 // Photo coordinates are WGS-84 (EXIF GPS). Amap tiles use GCJ-02, so
 // markers are converted with the standard offset algorithm before
-// projecting (no-op outside China); OSM/CARTO/Esri tiles are WGS-84
+// projecting (no-op outside China); OSM/Esri tiles are WGS-84
 // and take the coordinates as-is.
 
 const TILE = 256;
@@ -29,10 +29,12 @@ const BASEMAPS: Record<Exclude<MapBasemap,'offline'>, { url: (x:number,y:number,
   // (403 tiles); the German OSM tile server serves the same data.
   osm: { gcj02: false, credit: '© OpenStreetMap',
     url: (x,y,z) => `https://tile.openstreetmap.de/${z}/${x}/${y}.png` },
-  'carto-light': { gcj02: false, credit: '© OpenStreetMap © CARTO',
-    url: (x,y,z) => `https://basemaps.cartocdn.com/light_all/${z}/${x}/${y}.png` },
-  'carto-dark': { gcj02: false, credit: '© OpenStreetMap © CARTO',
-    url: (x,y,z) => `https://basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png` },
+  // CARTO basemaps now watermark app traffic with API KEY REQUIRED;
+  // Esri gray canvas is the no-key light/dark equivalent.
+  'esri-light': { gcj02: false, credit: 'Esri World Light Gray',
+    url: (x,y,z) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}` },
+  'esri-dark': { gcj02: false, credit: 'Esri World Dark Gray',
+    url: (x,y,z) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${y}/${x}` },
   'esri-satellite': { gcj02: false, credit: 'Esri World Imagery',
     url: (x,y,z) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` },
 }

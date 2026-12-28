@@ -108,7 +108,6 @@
     "*.autonavi.com",
     "restapi.amap.com",
     "tile.openstreetmap.de",
-    "basemaps.cartocdn.com",
     "server.arcgisonline.com",
     "cdn-lfs-us-1.hf.co",
     "cdn-lfs.hf.co",
@@ -131,7 +130,7 @@
       "label": "拍摄时间"
     }
   ],
-  "version": "0.5.10",
+  "version": "0.5.11",
   "views": [
     {
       "icon": "photo",

@@ -51,7 +51,8 @@ test('设置默认值、取整、钳制与显式关闭', () => {
   assert.deepEqual(normalizeSettings(valid),{...normalizeSettings(),...valid})
   assert.equal(normalizeSettings({mapStyle:'satellite'}).mapBasemap,'amap-satellite')
   assert.equal(normalizeSettings({mapSource:'offline'}).mapBasemap,'offline')
-  assert.equal(normalizeSettings({mapBasemap:'carto-dark'}).mapBasemap,'carto-dark')
+  assert.equal(normalizeSettings({mapBasemap:'esri-dark'}).mapBasemap,'esri-dark')
+  assert.equal(normalizeSettings({mapBasemap:'carto-dark'}).mapBasemap,'esri-dark')
   assert.equal(normalizeSettings({mapBasemap:'bogus'}).mapBasemap,'amap-road')
 })
 test('上海投影偏移及境外恒等', () => {

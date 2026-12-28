@@ -3,8 +3,8 @@ import { FACE_MODEL_DOWNLOAD_SOURCE_IDS, FACE_MODEL_IDS, type FaceModelDownloadS
 
 export type TabName = 'timeline' | 'explore' | 'map' | 'people'
 export type MapStyle = 'road' | 'satellite' | 'road-labels-off'
-export type MapBasemap = 'amap-road' | 'amap-satellite' | 'amap-nolabels' | 'osm' | 'carto-light' | 'carto-dark' | 'esri-satellite' | 'offline'
-export const MAP_BASEMAPS: MapBasemap[] = ['amap-road','amap-satellite','amap-nolabels','osm','carto-light','carto-dark','esri-satellite','offline']
+export type MapBasemap = 'amap-road' | 'amap-satellite' | 'amap-nolabels' | 'osm' | 'esri-light' | 'esri-dark' | 'esri-satellite' | 'offline'
+export const MAP_BASEMAPS: MapBasemap[] = ['amap-road','amap-satellite','amap-nolabels','osm','esri-light','esri-dark','esri-satellite','offline']
 export type { FaceModelDownloadSource, FaceModelId, LanguagePref }
 export type Settings = {
   language: LanguagePref, defaultTab: TabName, pageSize: number, mapStyle: MapStyle, extractorEnabled: boolean,
@@ -35,7 +35,8 @@ export function normalizeSettings(raw?: Record<string, unknown> | null): Setting
     mapStyle: mapStyle === 'satellite' || mapStyle === 'road-labels-off' ? mapStyle : 'road',
     extractorEnabled: extractorEnabled !== false,
     mapSource: mapSource === 'offline' ? 'offline' : 'amap',
-    mapBasemap: MAP_BASEMAPS.includes(mapBasemap as MapBasemap) ? mapBasemap as MapBasemap
+    mapBasemap: mapBasemap === 'carto-light' ? 'esri-light' : mapBasemap === 'carto-dark' ? 'esri-dark'
+      : MAP_BASEMAPS.includes(mapBasemap as MapBasemap) ? mapBasemap as MapBasemap
       : mapSource === 'offline' ? 'offline'
       : mapStyle === 'satellite' ? 'amap-satellite' : mapStyle === 'road-labels-off' ? 'amap-nolabels' : 'amap-road',
     photoPins: photoPins !== false,

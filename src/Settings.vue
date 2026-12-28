@@ -146,6 +146,7 @@ onUnmounted(() => clearTimeout(timer))
       </div>
       <p>{{ t('settings.amapVectorNote') }}</p>
     </template>
+    <template v-if="form.mapBasemap.startsWith('amap-')">
     <div><label for="amapWebServiceKey">{{ t('settings.amapWebKey') }}</label>
       <input id="amapWebServiceKey" v-model="amapKeyDraft" type="password" autocomplete="new-password"
         :placeholder="t(baseline.amapWebServiceKey ? 'settings.keySavedPlaceholder' : 'settings.keyPlaceholder')" :disabled="!ready" />
@@ -160,6 +161,7 @@ onUnmounted(() => clearTimeout(timer))
       <small v-else>{{ t('settings.placeNamesNote') }}</small>
       <small>{{ t('settings.placeCityNote') }}</small>
     </div>
+    </template>
     <div><label for="photoPins">{{ t('settings.photoPins') }}</label>
       <ToggleSwitch v-model="form.photoPins" input-id="photoPins" :disabled="!ready" />
     </div>

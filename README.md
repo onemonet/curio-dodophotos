@@ -1,4 +1,4 @@
-# DodoPhotos for Curio 0.5.10
+# DodoPhotos for Curio 0.5.11
 
 在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
 
@@ -85,6 +85,8 @@ npm test
 - Curio 类型声明来自 v1.5.0，许可见 `vendor/LICENSE`。宿主提供运行时。
 
 ## 更新日志
+
+- **0.5.11** CARTO 底图对应用请求加 API KEY REQUIRED 水印，浅色/深色改用 Esri 灰色画布（旧选择自动迁移）；设置页高德 Key 与地点名称选项仅在地图源为高德时显示。
 
 - **0.5.10** OSM 底图改用德国 OSM 瓦片服务器（主站对无 Referer 的应用请求返回 403 拦截图）；瓦片加载失败不再缓存坏图。
 
