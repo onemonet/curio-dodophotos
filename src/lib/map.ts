@@ -25,8 +25,10 @@ const BASEMAPS: Record<Exclude<MapBasemap,'offline'>, { url: (x:number,y:number,
     url: (x,y,z) => `https://webrd0${1+Math.abs(x+y)%4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x=${x}&y=${y}&z=${z}` },
   'amap-satellite': { gcj02: true, credit: '© 高德地图 Amap',
     url: (x,y,z) => `https://webrd0${1+Math.abs(x+y)%4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=6&x=${x}&y=${y}&z=${z}` },
+  // tile.openstreetmap.org blocks app traffic without a Referer
+  // (403 tiles); the German OSM tile server serves the same data.
   osm: { gcj02: false, credit: '© OpenStreetMap',
-    url: (x,y,z) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png` },
+    url: (x,y,z) => `https://tile.openstreetmap.de/${z}/${x}/${y}.png` },
   'carto-light': { gcj02: false, credit: '© OpenStreetMap © CARTO',
     url: (x,y,z) => `https://basemaps.cartocdn.com/light_all/${z}/${x}/${y}.png` },
   'carto-dark': { gcj02: false, credit: '© OpenStreetMap © CARTO',
@@ -225,7 +227,7 @@ export class PhotoMap {
         if (!img) {
           img = new Image();
           img.onload = () => this.draw();
-          img.referrerPolicy = 'no-referrer';
+          img.onerror = () => { this.tiles.delete(key) };
           img.src = this.tileUrl(wrapped, ty, this.zoom);
           this.tiles.set(key, img);
           if (this.tiles.size > 400) {

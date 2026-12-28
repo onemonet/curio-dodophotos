@@ -6,7 +6,7 @@ export type FieldKey = typeof FIELD_KEYS[number]
 export const PERMISSIONS = ['metadata.read', 'files.read', 'ui', 'network'] as const
 export const NETWORK_HOSTS = [
   '*.is.autonavi.com', 'webapi.amap.com', '*.amap.com', '*.autonavi.com', 'restapi.amap.com',
-  'tile.openstreetmap.org', 'basemaps.cartocdn.com', 'server.arcgisonline.com',
+  'tile.openstreetmap.de', 'basemaps.cartocdn.com', 'server.arcgisonline.com',
   'cdn-lfs-us-1.hf.co', 'cdn-lfs.hf.co', 'cas-bridge.xethub.hf.co', 'huggingface.co',
   'hf-mirror.com', 'cdn-lfs.huggingface.co', '*.xethub.hf.co',
 ] as const
