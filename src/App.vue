@@ -198,7 +198,7 @@ onUnmounted(() => {
 <template>
   <div class="album" :class="{ paused: !visible }">
     <nav class="sidebar" :aria-label="t('app.mainNav')">
-      <div class="sidebar-head"><div class="brand" title="DodoPhotos"><Glyph name="library-photo" /></div></div>
+      <div class="sidebar-head"><div class="brand" title="MoPhotos"><Glyph name="library-photo" /></div></div>
       <div id="views" role="tablist" :aria-label="t('app.views')" aria-orientation="vertical">
         <button v-for="(item, i) in tabs" :id="'tab-' + item.key" :key="item.key" type="button" class="side-button"
           role="tab" :aria-controls="'pane-' + item.key" :aria-selected="tab === item.key" :tabindex="tab === item.key ? 0 : -1"

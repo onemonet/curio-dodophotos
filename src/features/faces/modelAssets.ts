@@ -22,7 +22,7 @@ export type FaceModelDownloadProgress = {
   total: number
 }
 
-const DB_NAME = 'dodophotos-face-models-v1'
+const DB_NAME = 'mophotos-face-models-v1'
 const STORE_NAME = 'onnx'
 const dbPromises = new WeakMap<IDBFactory, Promise<IDBDatabase>>()
 const activeDownloads = new Map<FaceModelId, { source: FaceModelDownloadSource, promise: Promise<void>, signal?: AbortSignal }>()

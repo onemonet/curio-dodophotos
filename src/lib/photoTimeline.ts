@@ -1,4 +1,4 @@
-// Adapted from DodoPhotos for Pixcall's photoTimeline and justifiedRows (MIT).
+// MoPhotos adapts photoTimeline and justifiedRows from the Pixcall version (MIT).
 import type { Photo } from '../curio.ts'
 import { groupByDay } from './logic.ts'
 import { UNKNOWN_DAY } from './config.ts'

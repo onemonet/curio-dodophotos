@@ -1,6 +1,6 @@
 // Single source for cross-module constants. plugin.json mirrors FIELD_KEYS /
 // PERMISSIONS / NETWORK_HOSTS; scripts/release.mjs asserts they stay in sync.
-export const PLUGIN_ID = 'net.onemo.dodophotos'
+export const PLUGIN_ID = 'net.onemo.mophotos'
 export const FIELD_KEYS = ['taken_at', 'camera', 'lens', 'gps_lat', 'gps_lon', 'gps_alt'] as const
 export type FieldKey = typeof FIELD_KEYS[number]
 export const PERMISSIONS = ['metadata.read', 'files.read', 'ui', 'network'] as const

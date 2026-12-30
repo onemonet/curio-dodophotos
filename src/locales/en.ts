@@ -91,7 +91,7 @@ export const en: Record<MessageKey, string> = {
   'vector.authFailed': 'Amap vector map authentication or rendering failed. Check the JS API key and security key.',
   'vector.loadFailed': 'The Amap vector map failed to load.',
   'vector.styleFailed': 'Failed to switch the Amap layer.',
-  'amap.keyChanged': 'The Amap key has changed. Reopen the DodoPhotos view.',
+  'amap.keyChanged': 'The Amap key has changed. Reopen the MoPhotos view.',
   'amap.cspBlocked': 'Curio’s plugin security policy blocks loading external Amap scripts. Use the raster map.',
   'amap.loadFailed': 'The Amap JS API failed to load. Check the key, network, and Curio script security policy.',
   'place.search': 'Search places', 'place.placeholder': 'Enter a place name', 'place.submit': 'Search',

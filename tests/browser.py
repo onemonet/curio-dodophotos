@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
-base = 'http://plugin.test.localhost/net.onemo.dodophotos/'
+base = 'http://plugin.test.localhost/net.onemo.mophotos/'
 errors, tiles, ranges = [], [], []
 rest_calls, model_calls, sdk_calls = [], [], []
 def handle(route):
@@ -153,6 +153,7 @@ with sync_playwright() as pw:
         print('WASM YuNet and SFace: detection, matching, persistent rename, split and erase passed')
     go('total=8&settings='+json.dumps({'faceEnabled':True},separators=(',',':')))
     nav = page.get_by_role('navigation',name='主导航')
+    expect(nav.locator('.brand')).to_have_attribute('title', 'MoPhotos')
     expect(nav).to_have_css('width','60px')
     tab('时间线').press('ArrowDown')
     hint = tab('探索').get_by_text('探索')
@@ -166,7 +167,6 @@ with sync_playwright() as pw:
     assert tab('人物').bounding_box()['y'] > 600
     btn('展开侧边栏').click()
     expect(nav).to_have_css('width','184px')
-    expect(nav).to_contain_text('DodoPhotos')
     btn('收起侧边栏').hover()
     assert btn('收起侧边栏').get_by_text('收起侧边栏').bounding_box()['x'] >= 184
     page.mouse.move(300,100)
@@ -260,7 +260,7 @@ with sync_playwright() as pw:
     expect(css('.explore .place')).to_have_count(1)
     expect(css('.explore .place').first).to_contain_text('杭州市')
     assert any(r['path'].endswith('/geocode/regeo') and r['key'] == 'fixture-web-service-key' for r in rest_calls)
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-explore.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/mophotos-feedback-explore.png')
     tab('地图').click()
     with page.expect_response(lambda response: '/v3/assistant/inputtips' in response.url) as failed_search:
         place_search.fill('失败')
@@ -310,7 +310,7 @@ with sync_playwright() as pw:
     btn('设置').click()
     expect(page.get_by_role('dialog',name='设置')).to_contain_text('扫描说明 · 当前模型 builtin')
     btn('关闭设置').click()
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-people.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/mophotos-feedback-people.png')
     print('people auto-loads all pages, scan note in settings')
     go('delay=1&failMore=1')
     expect(css('.pane:visible .placeholder')).to_have_count(12)
@@ -376,7 +376,7 @@ with sync_playwright() as pw:
     css('.map-pin').first.hover()
     page.wait_for_timeout(120)
     assert css('.map-pin').first.bounding_box() == pin_box  # hover does not enlarge
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-marker-tail.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/mophotos-marker-tail.png')
     css('.map-pin.selected').first.click()
     wait('document.querySelector(".map-detail .photo")')
     rail = css('.map-detail .map-timeline-track')
@@ -468,7 +468,7 @@ with sync_playwright() as pw:
     page.get_by_label('搜索镜头').fill('')
     page.get_by_label('EF-S18-135mm f/3.5-5.6 IS STM').check()
     expect(css('.map-note')).to_contain_text('筛选后 4 张')
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-lens-filter.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/mophotos-lens-filter.png')
     # Dropdown closes on outside click and Esc; only one open at a time.
     page.mouse.click(30, 400)
     expect(css('.chip-pop')).to_have_count(0)
@@ -480,7 +480,7 @@ with sync_playwright() as pw:
     expect(css('.chip-pop')).to_have_count(0)
     expect(css('.map-filter-panel')).to_have_count(0)
     btn('筛选条件').click()
-    page.screenshot(path='/home/hatch/workspace/your_files/dodophotos-feedback-map.png')
+    page.screenshot(path='/home/hatch/workspace/your_files/mophotos-feedback-map.png')
     btn('清除筛选').click()
     expect(css('.map-filter-badge')).to_have_count(0)
     expect(css('.map-note')).to_contain_text('8 张带坐标')

@@ -99,8 +99,8 @@
     }
   ],
   "icon": "photo",
-  "id": "net.onemo.dodophotos",
-  "name": "DodoPhotos",
+  "id": "net.onemo.mophotos",
+  "name": "MoPhotos",
   "network": [
     "*.is.autonavi.com",
     "webapi.amap.com",
@@ -138,7 +138,7 @@
       "order": "拍摄时间",
       "page": "index.html",
       "search": "搜索照片名或相机",
-      "title": "DodoPhotos"
+      "title": "MoPhotos"
     }
   ],
   "windows": [
@@ -148,7 +148,7 @@
       "id": "photos-window",
       "multiple": false,
       "page": "index.html",
-      "title": "DodoPhotos",
+      "title": "MoPhotos",
       "width": 1600
     }
   ]

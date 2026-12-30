@@ -1,4 +1,4 @@
-// Minimal EXIF reader for the DodoPhotos extractor page.
+// Minimal EXIF reader for the MoPhotos extractor page.
 //
 // Curio already ships a built-in Camera EXIF reader that fills the same
 // field keys (taken_at / camera / lens / gps_lat / gps_lon / gps_alt); field

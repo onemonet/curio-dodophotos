@@ -89,7 +89,7 @@ export const zhCN = {
   'vector.authFailed': '高德矢量地图鉴权或渲染失败，请检查 JS API Key 和安全密钥。',
   'vector.loadFailed': '高德矢量地图加载失败。',
   'vector.styleFailed': '高德图层切换失败。',
-  'amap.keyChanged': '高德 Key 已变更，请重新打开 DodoPhotos 视图。',
+  'amap.keyChanged': '高德 Key 已变更，请重新打开 MoPhotos 视图。',
   'amap.cspBlocked': 'Curio 插件安全策略禁止加载高德外部脚本，请使用栅格地图。',
   'amap.loadFailed': '高德 JS API 加载失败，请检查 Key、网络和 Curio 脚本安全策略。',
   'place.search': '搜索地点', 'place.placeholder': '输入地点名称', 'place.submit': '搜索',

@@ -4,8 +4,8 @@
  /// `fetch` may read `data:` and `blob:` addresses, which hold only what the page already has: a 3D model's embedded textures and buffers are read so.
  pub fn page_csp(own: &str, kit: &str, network: Option<&[String]>, app_origin: &str) -> String {
      let base = format!("{own} {kit}");
-+    // Opt in only for DodoPhotos when its manifest explicitly lists these AMap hosts.
-+    let scripts = if own.ends_with("/net.onemo.dodophotos/")
++    // Opt in only for MoPhotos when its manifest explicitly lists these AMap hosts.
++    let scripts = if own.ends_with("/net.onemo.mophotos/")
 +        && network.is_some_and(|hosts| ["webapi.amap.com", "*.amap.com", "*.autonavi.com"]
 +            .iter().all(|host| hosts.iter().any(|h| h.as_str() == *host))) {
 +        " https://webapi.amap.com https://*.amap.com https://*.autonavi.com"
