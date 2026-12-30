@@ -5,11 +5,11 @@ import { gzipSync } from 'node:zlib'
 import { FACE_MODEL_ASSETS } from '../src/features/faces/modelCatalog.ts'
 import { FIELD_KEYS, NETWORK_HOSTS, PERMISSIONS, PLUGIN_ID } from '../src/lib/config.ts'
 
-const dist = 'dist/curio-dodophotos/'
+const dist = 'dist/curio-mophotos/'
 const manifest = JSON.parse(readFileSync('plugin.json', 'utf8'))
 assert.equal(manifest.id, PLUGIN_ID)
 assert.equal(manifest.api, 1)
-assert.equal(manifest.version, '0.5.12')
+assert.equal(manifest.version, '0.5.13')
 assert.deepEqual(manifest.permissions, [...PERMISSIONS])
 assert.deepEqual(manifest.network, [...NETWORK_HOSTS])
 assert.deepEqual(manifest.fields.map(f => f.key), [...FIELD_KEYS])

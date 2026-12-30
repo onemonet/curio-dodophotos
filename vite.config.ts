@@ -21,7 +21,7 @@ export default defineConfig({
   define: { __TABLER__: JSON.stringify(selected) },
   plugins: [vue()],
   build: {
-    outDir: '../dist/curio-dodophotos',
+    outDir: '../dist/curio-mophotos',
     emptyOutDir: true,
     modulePreload: false,
     rolldownOptions: {

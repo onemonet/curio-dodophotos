@@ -1,6 +1,6 @@
 {
-  "name": "curio-dodophotos",
-  "version": "0.5.12",
+  "name": "curio-mophotos",
+  "version": "0.5.13",
   "private": true,
   "type": "module",
   "engines": {
