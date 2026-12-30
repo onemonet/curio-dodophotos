@@ -1,4 +1,6 @@
-# DodoPhotos for Curio 0.5.12
+# MoPhotos for Curio 0.5.13
+
+原 DodoPhotos，现更名为 MoPhotos。
 
 在 Curio 中按相册、日期、地点和人物浏览照片。默认显示全库。插件沿用 Curio 的照片、EXIF 字段和权限，识别在本机执行。
 
@@ -12,16 +14,16 @@ The UI is available in Chinese and English. By default it follows Curio's displa
 
 ## 安装与升级
 
-1. 解压安装包，选择含 `plugin.json` 的 `curio-dodophotos` 文件夹。
-2. 在 Curio 打开「设置 › 插件 › 添加插件」。已从同一路径安装的用户覆盖文件后点 Reload，再重开 DodoPhotos。
+1. 解压安装包，选择含 `plugin.json` 的 `curio-mophotos` 文件夹。
+2. 在 Curio 打开「设置 › 插件 › 添加插件」。已从同一路径安装的用户覆盖文件后点 Reload，再重开 MoPhotos。
 3. 授权 `metadata.read`、`files.read`、`ui`、`network`。网络白名单包括高德地图与 Web 服务域名，以及用户手动选择的 Hugging Face 模型下载源和其文件 CDN。模型文件只在点击下载时请求。升级后可能需要重新批准网络权限。
 4. 先用测试库检查。首次扫描缺少 EXIF 的照片时，在「设置 › 字段」启用并扫描拍摄时间、相机和 GPS 字段。
 
 ## 打开方式 / Opening
 
-两种入口：左侧栏导航打开的是主区视图，Curio 的左右侧栏仍在（按 **Tab** 可同时隐藏/恢复两侧栏）；工具栏 **Plugins 菜单 › DodoPhotos** 打开独立窗口（1600×1000），没有宿主侧栏，照片区域最大。也可在「Edit layout」把窗口启动按钮放到工具栏。
+两种入口：左侧栏导航打开的是主区视图，Curio 的左右侧栏仍在（按 **Tab** 可同时隐藏/恢复两侧栏）；工具栏 **Plugins 菜单 › MoPhotos** 打开独立窗口（1600×1000），没有宿主侧栏，照片区域最大。也可在「Edit layout」把窗口启动按钮放到工具栏。
 
-Two entries: the sidebar navigation opens the main-area view with Curio's sidebars present (press **Tab** to hide/restore both); **Plugins menu › DodoPhotos** opens a standalone 1600×1000 window with no host sidebars. The window launcher can also be placed on the toolbar via Edit layout.
+Two entries: the sidebar navigation opens the main-area view with Curio's sidebars present (press **Tab** to hide/restore both); **Plugins menu › MoPhotos** opens a standalone 1600×1000 window with no host sidebars. The window launcher can also be placed on the toolbar via Edit layout.
 
 ## 相册
 
@@ -39,7 +41,7 @@ Two entries: the sidebar navigation opens the main-area view with Curio's sideba
 
 在设置中填写「高德 JS API Key」及对应的「JS 安全密钥」后，地图优先加载高德 JS API 2.0 矢量图。请在高德控制台选择 Web 端（JS API）申请 Key。Web 服务 Key 独立用于地点搜索和可选的地点名称解析。没有 JS API Key 时使用栅格瓦片，离线模式不请求底图。
 
-**Curio 1.5.0 默认 CSP 禁止外部脚本，填写有效 Key 也会回退到栅格地图。** 高德要求 JS API 从线上加载。若使用自行构建的 Curio，可在 v1.5.0 源码根目录审查并应用 `patches/curio-v1.5.0-amap-csp.patch`，然后按 Curio 的构建流程重新编译。补丁仅对 DodoPhotos 且明确声明高德域名的插件放行高德脚本，会让这些远程脚本在插件页面执行。请先评估信任范围。补丁不开放 `unsafe-eval`。其他宿主版本需自行核对 CSP。没有有效 JS Key 时无法验证线上鉴权与最终渲染。
+**Curio 1.5.0 默认 CSP 禁止外部脚本，填写有效 Key 也会回退到栅格地图。** 高德要求 JS API 从线上加载。若使用自行构建的 Curio，可在 v1.5.0 源码根目录审查并应用 `patches/curio-v1.5.0-amap-csp.patch`，然后按 Curio 的构建流程重新编译。补丁仅对 MoPhotos 且明确声明高德域名的插件放行高德脚本，会让这些远程脚本在插件页面执行。请先评估信任范围。补丁不开放 `unsafe-eval`。其他宿主版本需自行核对 CSP。没有有效 JS Key 时无法验证线上鉴权与最终渲染。
 
 参考[高德 JS API 加载说明](https://developer.amap.com/api/javascript-api-v2/guide/abc/load)、[安全密钥说明](https://developer.amap.com/api/javascript-api-v2/guide/abc/jscode)和 [Curio 插件运行时说明](https://erehr.github.io/curio/plugins/pages/runtime/)。
 
@@ -72,19 +74,21 @@ npm run build
 npm test
 ```
 
-构建产物在 `dist/curio-dodophotos/`，并同步入口和资源到工程根目录。模型位于 `face-runtime/`，构建时校验 SHA-256，从锁定的 npm 包复制 WASM 运行时。安装时需保留整个文件夹。
+构建产物在 `dist/curio-mophotos/`，并同步入口和资源到工程根目录。模型位于 `face-runtime/`，构建时校验 SHA-256，从锁定的 npm 包复制 WASM 运行时。安装时需保留整个文件夹。
 
 可选浏览器测试需要 Python、Playwright 和本机 Chrome。运行 `python tests/browser.py`。如需实测模型，使用 `python tests/browser.py <截图目录> <人脸照片路径>`。测试使用本机照片作为模拟返回值，网络请求由测试拦截。
 
 ## 来源与许可
 
-- 参考 DodoPhotos for Pixcall 的界面与五点人脸对齐代码，MIT，版权声明见 `THIRD-PARTY.txt`。
+- MoPhotos 的界面与五点人脸对齐代码参考了 Pixcall 版，MIT，版权声明见 `THIRD-PARTY.txt`。
 - [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 使用 2023mar 模型，MIT。
 - [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) 使用 2021dec int8 模型，Apache-2.0。
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.31.1，MIT。Vue、OpenVue、Iconify 和 Tabler 的声明见 `THIRD-PARTY.txt` 与 `face-runtime/` 内许可文件。
 - Curio 类型声明来自 v1.5.0，许可见 `vendor/LICENSE`。宿主提供运行时。
 
 ## 更新日志
+
+- **0.5.13** 插件更名为 MoPhotos，插件 ID 改为 `net.onemo.mophotos`。旧设置和索引不会迁移，需重新设置并扫描。
 
 - **0.5.12** 探索页按 Immich 式重排：人物、地点各一行横向滚动（头像圆图/地点卡片），右上角「查看全部」分别跳人物页/地图页，点人物直达该分组；那年今日、近期、相机统计在后。左侧栏移除展开/收起，只保留折叠图标栏。
 
@@ -104,7 +108,7 @@ npm test
 
 - **0.5.4** 修复地图底部直方图时间线无法关闭：时间 chip 改为点击切换开/关，浮层右上角 X 改为真正的关闭（原为清除筛选，清除改刷新图标），改为点击打开、hover 不再自动展开，已选时间范围保留。
 - **0.5.3** 地图照片标记移除黑色粗描边（改细主题边+阴影，数量徽章保留主题色）；点击标记打开右侧面板时该标记以宿主 accent 高亮（描边+光晕），聚合与单张均适用，关闭面板恢复。
-- **0.5.2** 新增独立窗口入口（Plugins 菜单 › DodoPhotos，1600×1000）：宿主没有插件隐藏左右侧栏的 API，主区视图两侧栏仍在（可按 Tab 隐藏），独立窗口天然无侧栏。原侧栏导航视图保留。
+- **0.5.2** 新增独立窗口入口（Plugins 菜单 › MoPhotos，1600×1000）：宿主没有插件隐藏左右侧栏的 API，主区视图两侧栏仍在（可按 Tab 隐藏），独立窗口天然无侧栏。原侧栏导航视图保留。
 
 - **0.5.0** 模块化与国际化：常量/字段/权限集中到 `src/lib/config.ts`（发布脚本断言与 plugin.json 同步），文案全部抽离到 `src/locales/` 中英词条（完整性单测），语言默认跟随 Curio 并可在设置中覆盖，颜色只走宿主主题变量；UI 控件统一：共享 FilterChip/EmptyState/IconButton 与主题层控件样式，地图筛选、空状态、搜索与输入框不再各写一套。
 
